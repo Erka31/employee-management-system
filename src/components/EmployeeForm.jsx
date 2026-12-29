@@ -1,0 +1,87 @@
+import { useState } from 'react'
+import Modal from './Modal.jsx'
+import { cleanEmployee, emptyEmployee, validateEmployee } from '../lib/employee.js'
+
+export default function EmployeeForm({ employee, employees, positions, onSave, onClose }) {
+  const [form, setForm] = useState(
+    employee ? { ...employee, salary: employee.salary ?? '' } : emptyEmployee,
+  )
+  const [errors, setErrors] = useState({})
+
+  const others = employees.filter((e) => e.id !== employee?.id)
+  const departments = [...new Set(employees.map((e) => e.department).filter(Boolean))]
+
+  function change(name, value) {
+    setForm((f) => ({ ...f, [name]: value }))
+    setErrors((e) => ({ ...e, [name]: undefined }))
+  }
+
+  function submit(event) {
+    event.preventDefault()
+    const data = cleanEmployee(form, positions, departments)
+    const found = validateEmployee(data, others)
+    setErrors(found)
+    const first = Object.keys(found)[0]
+    if (first) event.currentTarget.elements[first].focus()
+    else onSave(data)
+  }
+
+  const field = (name, label, props = {}) => (
+    <div className="field">
+      <label htmlFor={name}>{label}</label>
+      <input
+        id={name}
+        name={name}
+        autoComplete="off"
+        value={form[name]}
+        onChange={(event) => change(name, event.target.value)}
+        aria-invalid={Boolean(errors[name])}
+        aria-describedby={errors[name] ? `${name}-error` : undefined}
+        {...props}
+      />
+      {errors[name] && (
+        <p className="error" id={`${name}-error`}>
+          {errors[name]}
+        </p>
+      )}
+    </div>
+  )
+
+  return (
+    <Modal title={employee ? 'Мэдээлэл засах' : 'Ажилтан нэмэх'} onClose={onClose}>
+      <form onSubmit={submit} noValidate>
+        <div className="form-grid">
+          {field('lastName', 'Овог', { autoFocus: true })}
+          {field('firstName', 'Нэр')}
+          {field('position', 'Албан тушаал', { list: 'positions' })}
+          {field('department', 'Хэлтэс (заавал биш)', { list: 'departments' })}
+          {field('phone', 'Утас', { type: 'tel', inputMode: 'numeric' })}
+          {field('email', 'Имэйл', { type: 'email' })}
+          {field('hireDate', 'Ажилд орсон огноо', { type: 'date' })}
+          {field('salary', 'Цалин, ₮ (заавал биш)', {
+            inputMode: 'numeric',
+            onChange: (event) => change('salary', event.target.value.replace(/\D/g, '').slice(0, 12)),
+          })}
+        </div>
+        <datalist id="positions">
+          {positions.map((p) => (
+            <option key={p} value={p} />
+          ))}
+        </datalist>
+        <datalist id="departments">
+          {departments.map((d) => (
+            <option key={d} value={d} />
+          ))}
+        </datalist>
+        <div className="actions">
+          <button type="button" className="button" onClick={onClose}>
+            Болих
+          </button>
+          <button type="submit" className="button primary">
+            {employee ? 'Хадгалах' : 'Нэмэх'}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
