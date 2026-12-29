@@ -199,7 +199,7 @@ input:not([type='checkbox']):hover,
 select:hover { border-color: var(--field-line-hover); }
 input:focus-visible,
 select:focus-visible { border-color: var(--primary); outline-offset: 0; }
-input::placeholder { color: var(--muted); }
+input::placeholder { color: var(--muted); opacity: 0.6; }
 input[aria-invalid='true'] { border-color: var(--red); }
 
 .button {
@@ -377,6 +377,8 @@ tbody th { font-weight: 650; }
 .pill + small { margin-top: 4px; }
 td { font-variant-numeric: tabular-nums; }
 small { display: block; font-size: 0.8125rem; color: var(--muted); }
+/* Урт имэйлийг үгийн дундуур хуваахгүй, таслан харуулна */
+small > a { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .number { text-align: right; white-space: nowrap; font-weight: 550; }
 .row-actions { width: 1%; text-align: right; white-space: nowrap; }
 .row-actions button {
@@ -505,12 +507,15 @@ thead th[aria-sort] { color: var(--ink); }
 
 @media (max-width: 1260px) {
   .layout { grid-template-columns: 240px minmax(0, 1fr); }
-  h1 { font-size: 1rem; }
-  h1::before { width: 24px; height: 24px; }
   aside { padding-inline: 14px; }
   main { padding-inline: 24px; }
   th, td { padding-inline: 10px; }
-  /* Нарийн дэлгэцэд хүснэгт багтахын тулд дүрсийг нууна; тушаалын өнгө шошгон дээр үлдэнэ */
+}
+
+/* Хажуу самбартай боловч нарийн дэлгэц: хүснэгт багтахын тулд дүрсийг нууна, тушаалын өнгө шошгон дээр үлдэнэ */
+@media (min-width: 1081px) and (max-width: 1260px) {
+  h1 { font-size: 1rem; }
+  h1::before { width: 24px; height: 24px; }
   tbody .avatar { display: none; }
 }
 
@@ -570,6 +575,7 @@ thead th[aria-sort] { color: var(--ink); }
   .export { width: 100%; }
   .export .button { flex: 1; }
   .bulk { flex-wrap: wrap; }
+  .bulk .button { width: 100%; }
   .form-grid, .detail { grid-template-columns: 1fr; }
   .modal { padding: 20px; }
   .actions { flex-wrap: wrap; }
