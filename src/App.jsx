@@ -3,14 +3,16 @@ import DeleteDialog from './components/DeleteDialog.jsx'
 import EmployeeForm from './components/EmployeeForm.jsx'
 import EmployeeTable from './components/EmployeeTable.jsx'
 import PositionFilter from './components/PositionFilter.jsx'
+import Stats from './components/Stats.jsx'
 import { useEmployees } from './hooks/useEmployees.js'
-import { countPositions, filterEmployees } from './lib/employee.js'
+import { SORTS, countPositions, filterEmployees } from './lib/employee.js'
 
 export default function App() {
   const { employees, saved, addEmployee, updateEmployee, deleteEmployee, restoreEmployee } =
     useEmployees()
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState('')
+  const [sort, setSort] = useState({ key: 'name', dir: 'asc' })
   const [form, setForm] = useState(null) // null | { employee?: засах ажилтан }
   const [deleting, setDeleting] = useState(null)
   const [message, setMessage] = useState('')
@@ -19,7 +21,7 @@ export default function App() {
   const positions = countPositions(employees)
   // Сонгосон тушаалын сүүлчийн ажилтныг устгавал "Бүх ажилтан" руу буцна
   const position = positions.some((p) => p.name === selected) ? selected : ''
-  const visible = filterEmployees(employees, { query, position })
+  const visible = filterEmployees(employees, { query, position, sort })
 
   useEffect(() => {
     if (!message) return
@@ -32,6 +34,11 @@ export default function App() {
     )
     return () => clearTimeout(timer)
   }, [message, removed])
+
+  // Ижил баганыг дахин дарвал чиглэл солино
+  function handleSort(key) {
+    setSort((s) => ({ key, dir: s.key === key && s.dir === 'asc' ? 'desc' : 'asc' }))
+  }
 
   function clearFilters() {
     setQuery('')
@@ -99,12 +106,30 @@ export default function App() {
 
         <div className="list-head">
           <h2>{position || 'Бүх ажилтан'}</h2>
-          <p aria-live="polite">{visible.length} ажилтан</p>
+          <label className="sort-select">
+            Эрэмбэ
+            <select
+              value={`${sort.key}:${sort.dir}`}
+              onChange={(event) => {
+                const [key, dir] = event.target.value.split(':')
+                setSort({ key, dir })
+              }}
+            >
+              {Object.entries(SORTS).flatMap(([key, { label }]) => [
+                <option key={`${key}:asc`} value={`${key}:asc`}>{label} ↑</option>,
+                <option key={`${key}:desc`} value={`${key}:desc`}>{label} ↓</option>,
+              ])}
+            </select>
+          </label>
         </div>
+
+        <Stats employees={visible} />
 
         {visible.length > 0 ? (
           <EmployeeTable
             employees={visible}
+            sort={sort}
+            onSort={handleSort}
             onEdit={(employee) => setForm({ employee })}
             onDelete={setDeleting}
           />

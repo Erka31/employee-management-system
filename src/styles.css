@@ -327,3 +327,56 @@ small { display: block; font-size: 0.8125rem; color: var(--muted); }
   border-radius: 6px;
 }
 .toast button:hover { background: rgb(255 255 255 / 0.1); }
+
+/* Статистик */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0 0 20px;
+  background: var(--surface);
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.stats div { padding: 14px 18px; }
+.stats div + div { border-left: 1px solid var(--line); }
+.stats dt { font-size: 0.8125rem; color: var(--muted); }
+.stats dd { margin: 2px 0 0; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+
+/* Эрэмбэлэх */
+thead th[aria-sort] { color: var(--ink); }
+.sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  margin: -4px -6px;
+  font-weight: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+}
+.sort:hover { color: var(--ink); background: #eceff5; }
+.arrow { font-size: 0.75rem; opacity: 0.45; }
+[aria-sort] .arrow { color: var(--lapis); opacity: 1; }
+.sort-select { display: none; align-items: center; gap: 8px; font-size: 0.875rem; color: var(--muted); }
+.sort-select select {
+  height: 36px;
+  padding: 0 10px;
+  font: inherit;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid #cdd3de;
+  border-radius: 8px;
+}
+
+@media (max-width: 1080px) {
+  .sort-select { display: flex; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .stats div:nth-child(3) { border-left: 0; }
+  .stats div:nth-child(n + 3) { border-top: 1px solid var(--line); }
+  .stats dd { font-size: 1.0625rem; }
+}
+@media (max-width: 1080px) {
+  .list-head { flex-wrap: wrap; align-items: center; row-gap: 10px; }
+}

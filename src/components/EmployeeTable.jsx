@@ -1,4 +1,4 @@
-import { formatDate, formatPhone, formatSalary, positionHue } from '../lib/employee.js'
+import { SORTS, formatDate, formatPhone, formatSalary, positionHue } from '../lib/employee.js'
 
 const Icon = ({ d }) => (
   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -8,16 +8,34 @@ const Icon = ({ d }) => (
 const PENCIL = 'M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4'
 const TRASH = 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'
 
-export default function EmployeeTable({ employees, onEdit, onDelete }) {
+export default function EmployeeTable({ employees, sort, onSort, onEdit, onDelete }) {
+  const sortable = (key, className) => {
+    const active = sort.key === key
+    return (
+      <th
+        scope="col"
+        className={className}
+        aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
+      >
+        <button type="button" className="sort" onClick={() => onSort(key)}>
+          {SORTS[key].label}
+          <span className="arrow" aria-hidden="true">
+            {active ? (sort.dir === 'asc' ? '↑' : '↓') : '↕'}
+          </span>
+        </button>
+      </th>
+    )
+  }
+
   return (
     <table>
       <thead>
         <tr>
-          <th scope="col">Нэр</th>
-          <th scope="col">Албан тушаал</th>
+          {sortable('name')}
+          {sortable('position')}
           <th scope="col">Холбоо барих</th>
-          <th scope="col">Ажилд орсон</th>
-          <th scope="col" className="number">Цалин</th>
+          {sortable('hireDate')}
+          {sortable('salary', 'number')}
           <th scope="col">
             <span className="sr-only">Үйлдэл</span>
           </th>

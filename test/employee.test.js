@@ -7,6 +7,7 @@ import {
   filterEmployees,
   formatSalary,
   inputFilters,
+  summarize,
   today,
   validateEmployee,
 } from '../src/lib/employee.js'
@@ -88,6 +89,34 @@ test('filterEmployees: нэр, овгоор том жижиг үсэг ялга�
 test('filterEmployees: тушаалаар шүүж, нэрээр эрэмбэлнэ', () => {
   assert.deepEqual(filterEmployees(list, { query: '', position: 'Программист' }).map((e) => e.id), ['1', '2'])
   assert.deepEqual(filterEmployees(list, { query: '', position: '' }).map((e) => e.id), ['3', '1', '2'])
+})
+
+test('filterEmployees: баганаар өсөх, буурах эрэмбэлнэ', () => {
+  const rows = [
+    { ...valid, id: 'a', firstName: 'Анар', hireDate: '2020-01-01', salary: 2000000 },
+    { ...valid, id: 'b', firstName: 'Бат', hireDate: '2024-01-01', salary: null },
+    { ...valid, id: 'c', firstName: 'Ваня', hireDate: '2018-01-01', salary: 5000000 },
+  ]
+  const ids = (key, dir) => filterEmployees(rows, { query: '', position: '', sort: { key, dir } }).map((e) => e.id)
+  assert.deepEqual(ids('salary', 'desc'), ['c', 'a', 'b'])
+  assert.deepEqual(ids('salary', 'asc'), ['b', 'a', 'c'])
+  assert.deepEqual(ids('hireDate', 'asc'), ['c', 'a', 'b'])
+  assert.deepEqual(ids('name', 'desc'), ['c', 'b', 'a'])
+})
+
+test('summarize: тоо, цалингийн сан, дундаж; цалингүйг дунджид оруулахгүй', () => {
+  const now = Date.parse('2026-01-01')
+  const rows = [
+    { ...valid, hireDate: '2024-01-01', salary: 2000000 },
+    { ...valid, hireDate: '2022-01-01', salary: 3000000 },
+    { ...valid, hireDate: '2025-01-01', salary: null },
+  ]
+  const s = summarize(rows, now)
+  assert.equal(s.count, 3)
+  assert.equal(s.payroll, 5000000)
+  assert.equal(s.averageSalary, 2500000)
+  assert.ok(Math.abs(s.averageYears - 7 / 3) < 0.01)
+  assert.deepEqual(summarize([]), { count: 0, payroll: 0, averageSalary: null, averageYears: null })
 })
 
 test('countPositions: олон ажилтантай тушаал эхэнд', () => {

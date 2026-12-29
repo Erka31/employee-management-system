@@ -64,8 +64,20 @@ export function validateEmployee(employee, others) {
   return errors
 }
 
-// Нэр эсвэл овгоор хайж, албан тушаалаар шүүнэ. Хоосон position = бүгд.
-export function filterEmployees(employees, { query, position }) {
+const byName = (a, b) =>
+  a.firstName.localeCompare(b.firstName, 'mn') || a.lastName.localeCompare(b.lastName, 'mn')
+
+// Эрэмбэлэх баганууд. Цалингүй ажилтан хамгийн бага цалинтай гэж тооцогдоно.
+export const SORTS = {
+  name: { label: 'Нэр', compare: byName },
+  position: { label: 'Албан тушаал', compare: (a, b) => a.position.localeCompare(b.position, 'mn') },
+  hireDate: { label: 'Ажилд орсон', compare: (a, b) => a.hireDate.localeCompare(b.hireDate) },
+  salary: { label: 'Цалин', compare: (a, b) => (a.salary ?? -1) - (b.salary ?? -1) },
+}
+
+// Нэр эсвэл овгоор хайж, албан тушаалаар шүүж, эрэмбэлнэ. Хоосон position = бүгд.
+export function filterEmployees(employees, { query, position, sort = { key: 'name', dir: 'asc' } }) {
+  const sign = sort.dir === 'desc' ? -1 : 1
   const words = normalize(query).split(/\s+/).filter(Boolean)
   return employees
     .filter((e) => !position || e.position === position)
@@ -73,7 +85,22 @@ export function filterEmployees(employees, { query, position }) {
       const name = normalize(`${e.lastName} ${e.firstName}`)
       return words.every((word) => name.includes(word))
     })
-    .sort((a, b) => a.firstName.localeCompare(b.firstName, 'mn'))
+    .sort((a, b) => sign * SORTS[sort.key].compare(a, b) || byName(a, b))
+}
+
+const YEAR_MS = 365.25 * 24 * 60 * 60 * 1000
+
+// Жагсаалтын нийлбэр үзүүлэлт. Цалингүй ажилтныг цалингийн дунджид оруулахгүй.
+export function summarize(employees, now = Date.now()) {
+  const salaries = employees.map((e) => e.salary).filter((s) => typeof s === 'number')
+  const payroll = salaries.reduce((sum, s) => sum + s, 0)
+  const years = employees.reduce((sum, e) => sum + (now - Date.parse(e.hireDate)) / YEAR_MS, 0)
+  return {
+    count: employees.length,
+    payroll,
+    averageSalary: salaries.length ? Math.round(payroll / salaries.length) : null,
+    averageYears: employees.length ? years / employees.length : null,
+  }
 }
 
 // [{ name, count }] — олон ажилтантай тушаал эхэнд
