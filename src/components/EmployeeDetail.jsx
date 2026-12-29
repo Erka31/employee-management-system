@@ -1,5 +1,5 @@
 import Modal from './Modal.jsx'
-import { formatDate, formatPhone, formatSalary, formatTenure, positionHue } from '../lib/employee.js'
+import { STATUSES, formatDate, formatPhone, formatSalary, formatTenure, positionHue } from '../lib/employee.js'
 
 export default function EmployeeDetail({ employee: e, onEdit, onDelete, onClose }) {
   const hue = { '--hue': positionHue(e.position) }
@@ -41,6 +41,12 @@ export default function EmployeeDetail({ employee: e, onEdit, onDelete, onClose 
         <div>
           <dt>Цалин</dt>
           <dd>{formatSalary(e.salary)}</dd>
+        </div>
+        <div>
+          <dt>Төлөв</dt>
+          <dd>
+            <span className={`status status-${e.status ?? 'active'}`}>{STATUSES[e.status ?? 'active']}</span>
+          </dd>
         </div>
       </dl>
       <div className="actions">

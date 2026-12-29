@@ -7,6 +7,7 @@ export const emptyEmployee = {
   email: '',
   hireDate: '',
   salary: '',
+  status: 'active',
 }
 
 // Оруулах үед шүүх дүрэм: тохирохгүй тэмдэгтийг бичихэд нь хаяна
@@ -55,6 +56,7 @@ export function cleanEmployee(form, positions, departments = []) {
     email: form.email.trim().toLowerCase(),
     hireDate: form.hireDate,
     salary: form.salary === '' ? null : Number(form.salary),
+    status: form.status in STATUSES ? form.status : 'active',
   }
 }
 
@@ -93,7 +95,7 @@ export const SORTS = {
 // Нэр, овгоор хайж; тушаал, хэлтэс, цалингаар шүүж; эрэмбэлнэ. Хоосон утга = шүүхгүй.
 export function filterEmployees(
   employees,
-  { query, position, department = '', minSalary = '', maxSalary = '', sort = { key: 'name', dir: 'asc' } },
+  { query, position, department = '', status = '', minSalary = '', maxSalary = '', sort = { key: 'name', dir: 'asc' } },
 ) {
   const sign = sort.dir === 'desc' ? -1 : 1
   const words = normalize(query).split(/\s+/).filter(Boolean)
@@ -103,6 +105,7 @@ export function filterEmployees(
   return employees
     .filter((e) => !position || e.position === position)
     .filter((e) => !department || e.department === department)
+    .filter((e) => !status || (e.status ?? 'active') === status)
     // Цалингаар шүүж байхад цалин оруулаагүй ажилтан харагдахгүй
     .filter((e) => !bySalary || (e.salary != null && e.salary >= min && e.salary <= max))
     .filter((e) => {
@@ -132,6 +135,7 @@ const CSV_COLUMNS = [
   ['Имэйл', 'email'],
   ['Ажилд орсон', 'hireDate'],
   ['Цалин', 'salary'],
+  ['Төлөв', 'status'],
 ]
 
 const csvCell = (value) => {
@@ -145,7 +149,7 @@ const csvCell = (value) => {
 export function toCSV(employees) {
   const rows = [
     CSV_COLUMNS.map(([label]) => label),
-    ...employees.map((e) => CSV_COLUMNS.map(([, key]) => e[key])),
+    ...employees.map((e) => CSV_COLUMNS.map(([, key]) => (key === 'status' ? STATUSES[e.status ?? 'active'] : e[key]))),
   ]
   return '\uFEFF' + rows.map((row) => row.map(csvCell).join(',')).join('\r\n')
 }
@@ -187,3 +191,129 @@ export const formatDate =(iso) => iso.replaceAll('-', '.')
 export const formatPhone = (phone) => phone.replace(/^(\d{4})(\d{4})$/, '$1 $2')
 export const formatSalary = (salary) =>
   salary === null ? 'Оруулаагүй' : `${String(salary).replace(/\B(?=(\d{3})+$)/g, ',')} ₮`
+
+// Ажилтны төлөв. Хуучин өгөгдөлд төлөв байхгүй бол идэвхтэй гэж үзнэ.
+export const STATUSES = {
+  active: 'Идэвхтэй',
+  leave: 'Чөлөөтэй',
+  ended: 'Ажлаас гарсан',
+}
+
+// RFC 4180 маягийн CSV: хашилттай нүд, "" гэсэн хашилт, нүдэн доторх мөр шилжилтийг дэмжинэ
+export function parseCSV(text) {
+  const rows = []
+  let row = []
+  let cell = ''
+  let quoted = false
+  const src = text.replace(/^\uFEFF/, '')
+  // Зарим Excel ";"-ээр тусгаарладаг: гарчгийн мөрөөс тодорхойлно
+  const firstLine = src.split(/\r?\n/, 1)[0]
+  const delimiter = !firstLine.includes(',') && firstLine.includes(';') ? ';' : ','
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i]
+    if (quoted) {
+      if (ch === '"' && src[i + 1] === '"') {
+        cell += '"'
+        i++
+      } else if (ch === '"') quoted = false
+      else cell += ch
+    } else if (ch === '"') quoted = true
+    else if (ch === delimiter) {
+      row.push(cell)
+      cell = ''
+    } else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && src[i + 1] === '\n') i++
+      row.push(cell)
+      rows.push(row)
+      row = []
+      cell = ''
+    } else cell += ch
+  }
+  if (cell !== '' || row.length) {
+    row.push(cell)
+    rows.push(row)
+  }
+  return rows.filter((r) => r.some((c) => c.trim() !== ''))
+}
+
+const statusFromLabel = (label) =>
+  Object.keys(STATUSES).find((key) => normalize(STATUSES[key]) === normalize(label ?? '')) ?? 'active'
+
+// CSV-ийн мөр бүрийг шалгаж, зөвийг нь нэмэхэд бэлэн болгоно. Буруу мөрийг дугаар, шалтгаантай нь буцаана.
+export function importCSV(text, existing) {
+  const [header = [], ...rows] = parseCSV(text)
+  const index = Object.fromEntries(header.map((label, i) => [normalize(label), i]))
+  // Хэлтэс, цалин, төлөв заавал биш
+  const optional = ['department', 'salary', 'status']
+  const missing = CSV_COLUMNS.filter(([label, key]) => !optional.includes(key) && !(normalize(label) in index))
+  if (missing.length) {
+    return { valid: [], invalid: [], error: `Гарчиг дутуу: ${missing.map(([label]) => label).join(', ')}` }
+  }
+  const positions = [...new Set(existing.map((e) => e.position))]
+  const departments = [...new Set(existing.map((e) => e.department).filter(Boolean))]
+  const valid = []
+  const invalid = []
+  rows.forEach((cells, i) => {
+    // Экспортын үед томьёоноос хамгаалж нэмсэн ' тэмдгийг буцааж хасна
+    const get = (label) => (cells[index[normalize(label)]] ?? '').trim().replace(/^'(?=[=+\-@])/, '')
+    const form = {
+      lastName: get('Овог'),
+      firstName: get('Нэр'),
+      position: get('Албан тушаал'),
+      department: get('Хэлтэс'),
+      phone: inputFilters.phone(get('Утас')),
+      email: get('Имэйл'),
+      hireDate: typeDate(get('Ажилд орсон')),
+      salary: inputFilters.salary(get('Цалин')),
+    }
+    const employee = { ...cleanEmployee(form, positions, departments), status: statusFromLabel(get('Төлөв')) }
+    const errors = validateEmployee(employee, [...existing, ...valid])
+    const first = Object.values(errors)[0]
+    if (first) invalid.push({ row: i + 2, name: `${form.lastName} ${form.firstName}`.trim(), reason: first })
+    else valid.push(employee)
+  })
+  return { valid, invalid, error: null }
+}
+
+// Хэлтэс бүрийн тоо, дундаж цалин. Хэлтэсгүйг "Хэлтэсгүй" гэж бүлэглэнэ.
+export function byDepartment(employees) {
+  const groups = new Map()
+  for (const e of employees) {
+    const name = e.department || 'Хэлтэсгүй'
+    const group = groups.get(name) ?? { name, count: 0, salaries: [] }
+    group.count += 1
+    if (typeof e.salary === 'number') group.salaries.push(e.salary)
+    groups.set(name, group)
+  }
+  return [...groups.values()].map(({ name, count, salaries }) => ({
+    name,
+    count,
+    averageSalary: salaries.length ? Math.round(salaries.reduce((a, b) => a + b, 0) / salaries.length) : null,
+  }))
+}
+
+const FIELD_LABELS = {
+  lastName: 'овог',
+  firstName: 'нэр',
+  position: 'албан тушаал',
+  department: 'хэлтэс',
+  phone: 'утас',
+  email: 'имэйл',
+  hireDate: 'ажилд орсон огноо',
+  salary: 'цалин',
+  status: 'төлөв',
+}
+const showValue = (key, value) => {
+  if (value == null || value === '') return '—'
+  if (key === 'salary') return formatSalary(value)
+  if (key === 'hireDate') return formatDate(value)
+  if (key === 'status') return STATUSES[value] ?? value
+  return String(value)
+}
+
+// Засварын түүхэд: юу юунаас юу болсон
+export function describeChanges(before, after) {
+  return Object.keys(FIELD_LABELS)
+    .filter((key) => (before[key] ?? '') !== (after[key] ?? ''))
+    .map((key) => `${FIELD_LABELS[key]}: ${showValue(key, before[key])} → ${showValue(key, after[key])}`)
+}

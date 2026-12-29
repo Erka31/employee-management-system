@@ -1,4 +1,4 @@
-import { SORTS, formatDate, formatPhone, formatSalary, positionHue } from '../lib/employee.js'
+import { SORTS, STATUSES, formatDate, formatPhone, formatSalary, positionHue } from '../lib/employee.js'
 
 const Icon = ({ d }) => (
   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -70,7 +70,8 @@ export default function EmployeeTable({
           const name = `${e.lastName} ${e.firstName}`
           const hue = { '--hue': positionHue(e.position) }
           const isChecked = checked.has(e.id)
-          const className = [isChecked && 'checked', !pageIds.includes(e.id) && 'off-page']
+          const status = e.status ?? 'active'
+          const className = [isChecked && 'checked', !pageIds.includes(e.id) && 'off-page', status === 'ended' && 'ended']
             .filter(Boolean)
             .join(' ')
           return (
@@ -93,6 +94,7 @@ export default function EmployeeTable({
                     <span className="last-name">{e.lastName}</span> {e.firstName}
                   </span>
                 </button>
+                {status !== 'active' && <span className={`status status-${status}`}>{STATUSES[status]}</span>}
               </th>
               <td>
                 <span className="pill" style={hue}>

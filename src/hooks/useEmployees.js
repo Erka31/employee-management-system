@@ -23,6 +23,13 @@ export function useEmployees() {
 
   const addEmployee = (data) => setEmployees((list) => [...list, { ...data, id: createId() }])
 
+  // CSV-ээс оруулахад
+  const addEmployees = (items) =>
+    setEmployees((list) => [...list, ...items.map((data) => ({ ...data, id: createId() }))])
+
+  // Нөөцөөс сэргээхэд бүх жагсаалтыг солино
+  const replaceEmployees = (items) => setEmployees(items)
+
   const updateEmployee = (id, data) =>
     setEmployees((list) => list.map((e) => (e.id === id ? { ...e, ...data } : e)))
 
@@ -31,5 +38,14 @@ export function useEmployees() {
   // Устгасныг буцаахад хуучин id-тай нь сэргээнэ
   const restoreEmployees = (removed) => setEmployees((list) => [...list, ...removed])
 
-  return { employees, saved, addEmployee, updateEmployee, deleteEmployees, restoreEmployees }
+  return {
+    employees,
+    saved,
+    addEmployee,
+    addEmployees,
+    replaceEmployees,
+    updateEmployee,
+    deleteEmployees,
+    restoreEmployees,
+  }
 }

@@ -179,7 +179,9 @@ h1::before {
 
 /* Баруун тал: жагсаалт */
 main { padding: 28px 36px 96px; min-width: 0; }
-.toolbar { display: flex; gap: 12px; margin-bottom: 14px; }
+.toolbar { display: flex; gap: 8px; margin-bottom: 12px; }
+.toolbar .button.primary { margin-left: 4px; }
+.toolbar .button.quiet { height: 44px; }
 .toolbar input[type='search'] {
   flex: 1;
   min-width: 0;
@@ -275,7 +277,7 @@ input[aria-invalid='true'] { border-color: var(--red); }
 .control input:focus-visible { outline: 0; }
 .salary-range input:not([type='checkbox']) { width: 104px; padding: 0 8px; text-align: center; font-variant-numeric: tabular-nums; }
 .salary-range input:first-of-type { margin-left: 4px; }
-.export { display: flex; gap: 8px; margin-left: auto; }
+.export { display: flex; gap: 8px; }
 .button.quiet {
   display: inline-flex;
   align-items: center;
@@ -351,7 +353,8 @@ tbody tr.checked { background: var(--accent-soft); }
 th.select, td.select { width: 1%; padding-right: 0; }
 tbody th { font-weight: 650; }
 .person {
-  display: flex;
+  display: inline-flex;
+  vertical-align: middle;
   align-items: center;
   gap: 10px;
   padding: 4px;
@@ -485,6 +488,127 @@ thead th[aria-sort] { color: var(--ink); }
 .delete-list li + li { margin-top: 4px; }
 .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 28px; }
 
+/* Төлөв: өнгө + бичвэр хамт, зөвхөн өнгөөр ялгахгүй */
+.status {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  vertical-align: middle;
+  white-space: nowrap;
+  border-radius: 999px;
+}
+.detail .status { margin-left: 0; font-size: 0.8125rem; }
+.status-active { color: #1d6b43; background: #def5e8; }
+.status-leave { color: #8a5300; background: #fdf0d5; }
+.status-ended { color: var(--muted); background: var(--line); }
+:root[data-theme='dark'] .status-active { color: #8fe0b2; background: #173a2a; }
+:root[data-theme='dark'] .status-leave { color: #f5c46b; background: #3d2e12; }
+/* Төлөвийн шошго нэрийн доор, нэрний эхлэлтэй зэрэгцэнэ */
+tbody th .status { display: table; margin: 4px 0 0 46px; }
+tbody tr.ended .person,
+tbody tr.ended td:not(.select):not(.row-actions) { opacity: 0.55; }
+
+/* Хэлтсийн график: нэг өнгөтэй, утгыг шууд бичнэ */
+.chart {
+  padding: 16px 20px 18px;
+  margin-bottom: 20px;
+  background: var(--surface);
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.chart-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.chart-head h3 { margin: 0; font-size: 0.9375rem; font-weight: 650; }
+.segmented { display: inline-flex; padding: 3px; background: var(--bg); border-radius: 10px; }
+.segmented button {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: 8px;
+}
+.segmented [aria-pressed='true'] { color: var(--ink); background: var(--surface); box-shadow: 0 1px 2px var(--shadow); }
+.bars { display: grid; gap: 2px; }
+.bars li {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 5px 6px;
+  margin-inline: -6px;
+  border-radius: 8px;
+}
+.bars li:hover { background: var(--row-hover); }
+.bar-label { overflow: hidden; font-size: 0.875rem; text-overflow: ellipsis; white-space: nowrap; }
+.bar-track { height: 10px; }
+.bar { display: block; height: 100%; min-width: 4px; background: var(--primary); border-radius: 0 4px 4px 0; transition: width 0.3s; }
+.bar-value { min-width: 110px; font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.bar-extra { font-weight: 400; color: var(--muted); opacity: 0; transition: opacity 0.15s; }
+.bars li:hover .bar-extra { opacity: 1; }
+
+/* Өгөгдлийн цэс */
+.menu { position: relative; }
+.menu summary { list-style: none; cursor: pointer; }
+.menu summary::-webkit-details-marker { display: none; }
+.menu summary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 2px;
+  border: solid currentColor;
+  border-width: 0 1.8px 1.8px 0;
+  transform: rotate(45deg);
+}
+.menu[open] summary { color: var(--ink); background: var(--bg); }
+.menu-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  display: grid;
+  min-width: 250px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 16px 40px var(--shadow);
+}
+.menu-list button {
+  padding: 10px 12px;
+  font-size: 0.9375rem;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+}
+.menu-list button:hover { background: var(--accent-soft); }
+
+/* Түүх */
+.history { display: grid; max-height: min(60vh, 520px); margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.history > li { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.history > li:first-child { border-top: 0; padding-top: 0; }
+.history-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  font-weight: 700;
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  border-radius: 50%;
+}
+.history-delete .history-icon { color: var(--red-text); background: var(--red-soft); }
+.history p { font-weight: 550; }
+.history ul { margin: 4px 0 0; padding-left: 18px; font-size: 0.875rem; color: var(--muted); list-style: disc; }
+.history time { display: block; margin-top: 4px; font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.import-skipped { margin-top: 14px; padding: 12px 14px; font-size: 0.9375rem; background: var(--red-soft); border-radius: 10px; }
+.import-skipped ul { max-height: 180px; margin: 6px 0 0; padding-left: 18px; overflow-y: auto; list-style: disc; color: var(--red-text); }
+
 /* Огноо: гараар бичих + календарь */
 .date-field { position: relative; }
 .date-field input:not([type='checkbox']) { padding-right: 46px; font-variant-numeric: tabular-nums; }
@@ -595,6 +719,14 @@ thead th[aria-sort] { color: var(--ink); }
   h1 { font-size: 1rem; }
   h1::before { width: 24px; height: 24px; }
   tbody .avatar { display: none; }
+  tbody th .status { margin-left: 0; }
+}
+
+/* Хайлт нарийсахаас сэргийлж тусдаа мөрөнд */
+@media (max-width: 900px) {
+  .toolbar { flex-wrap: wrap; }
+  .toolbar input[type='search'] { flex: 1 1 100%; }
+  .toolbar .export { flex: 1; }
 }
 
 /* Таблет, утас: мөр бүр карт болно */
@@ -609,9 +741,11 @@ thead th[aria-sort] { color: var(--ink); }
   .share { display: none; }
   .positions button:focus-visible { outline-offset: -3px; }
   main { padding: 20px 16px 96px; }
-  .export { margin-left: 0; }
   .list-head { flex-wrap: wrap; align-items: center; row-gap: 10px; }
   .sort-select { display: flex; }
+  .bars li { grid-template-columns: 110px minmax(0, 1fr) auto; gap: 10px; }
+  .bar-value { min-width: 0; }
+  .bar-extra { display: none; }
   .stats { grid-template-columns: 1fr 1fr; }
   .stats div:nth-child(3) { border-left: 0; }
   .stats div:nth-child(n + 3) { border-top: 1px solid var(--line); }
@@ -650,8 +784,10 @@ thead th[aria-sort] { color: var(--ink); }
   .control { width: 100%; }
   .control select { flex: 1; }
   .salary-range input:not([type='checkbox']) { flex: 1; width: auto; min-width: 0; }
-  .export { width: 100%; }
-  .export .button { flex: 1; }
+  .export { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
+  .export .button, .menu summary { justify-content: center; width: 100%; padding: 0 8px; }
+  .export svg { display: none; }
+  .toolbar .button.primary { margin-left: 0; }
   .bulk { flex-wrap: wrap; }
   .bulk .button { width: 100%; }
   .form-grid, .detail { grid-template-columns: 1fr; }
@@ -661,7 +797,7 @@ thead th[aria-sort] { color: var(--ink); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .share { transition: none; }
+  .share, .bar, .bar-extra { transition: none; }
   .modal[open], .toast p, .calendar { animation: none; }
 }
 
@@ -680,7 +816,7 @@ thead th[aria-sort] { color: var(--ink); }
   @page { margin: 14mm; }
   body { font-size: 11pt; }
   .layout { display: block; }
-  aside, .toolbar, .filters, .bulk, .sort-select, .pagination, .toast, .select, .row-actions, .arrow, .warning { display: none !important; }
+  aside, .toolbar, .filters, .bulk, .segmented, .sort-select, .pagination, .toast, .select, .row-actions, .arrow, .warning { display: none !important; }
   main { padding: 0; }
   main::before { content: 'Ажилтны бүртгэл'; display: block; margin-bottom: 4px; font-size: 0.875rem; color: var(--muted); }
   .list-head { margin-bottom: 10px; }

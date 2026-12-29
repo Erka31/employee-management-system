@@ -3,6 +3,7 @@ import DateField from './DateField.jsx'
 import Modal from './Modal.jsx'
 import {
   MIN_HIRE_DATE,
+  STATUSES,
   cleanEmployee,
   emptyEmployee,
   inputFilters,
@@ -12,7 +13,7 @@ import {
 
 export default function EmployeeForm({ employee, employees, positions, onSave, onClose }) {
   const [form, setForm] = useState(
-    employee ? { ...employee, salary: employee.salary ?? '' } : emptyEmployee,
+    employee ? { ...employee, salary: employee.salary ?? '', status: employee.status ?? 'active' } : emptyEmployee,
   )
   const [errors, setErrors] = useState({})
 
@@ -85,6 +86,18 @@ export default function EmployeeForm({ employee, employees, positions, onSave, o
             />,
           )}
           {field('salary', 'Цалин, ₮ (заавал биш)', { inputMode: 'numeric' })}
+          {field(
+            'status',
+            'Төлөв',
+            {},
+            <select id="status" name="status" value={form.status} onChange={(event) => change('status', event.target.value)}>
+              {Object.entries(STATUSES).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>,
+          )}
         </div>
         <datalist id="positions">
           {positions.map((p) => (

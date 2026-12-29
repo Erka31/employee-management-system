@@ -1,29 +1,61 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import DeleteDialog from './components/DeleteDialog.jsx'
+import DepartmentChart from './components/DepartmentChart.jsx'
 import EmployeeDetail from './components/EmployeeDetail.jsx'
 import EmployeeForm from './components/EmployeeForm.jsx'
 import EmployeeTable from './components/EmployeeTable.jsx'
+import HistoryDialog from './components/HistoryDialog.jsx'
+import ImportDialog from './components/ImportDialog.jsx'
 import Pagination from './components/Pagination.jsx'
 import PositionFilter from './components/PositionFilter.jsx'
 import Stats from './components/Stats.jsx'
 import { useEmployees } from './hooks/useEmployees.js'
-import { SORTS, countPositions, filterEmployees, inputFilters, today, toCSV } from './lib/employee.js'
+import { useHistory } from './hooks/useHistory.js'
+import {
+  SORTS,
+  STATUSES,
+  countPositions,
+  describeChanges,
+  filterEmployees,
+  importCSV,
+  inputFilters,
+  today,
+  toCSV,
+} from './lib/employee.js'
+import { backupJSON, parseBackup } from './lib/storage.js'
 
 const PAGE_SIZE = 10
 // 2500000 → 2,500,000; хадгалах утга нь цифр хэвээр
 const withCommas = (digits) => digits.replace(/\B(?=(\d{3})+$)/g, ',')
 const THEME_KEY = 'ems.theme'
 
-function downloadCSV(employees) {
-  const url = URL.createObjectURL(new Blob([toCSV(employees)], { type: 'text/csv;charset=utf-8' }))
-  const link = Object.assign(document.createElement('a'), { href: url, download: `ajiltan-${today()}.csv` })
+function download(content, filename, type) {
+  const url = URL.createObjectURL(new Blob([content], { type }))
+  const link = Object.assign(document.createElement('a'), { href: url, download: filename })
   link.click()
   URL.revokeObjectURL(url)
 }
 
+const fullName = (e) => `${e.lastName} ${e.firstName}`
+
 export default function App() {
-  const { employees, saved, addEmployee, updateEmployee, deleteEmployees, restoreEmployees } =
-    useEmployees()
+  const {
+    employees,
+    saved,
+    addEmployee,
+    addEmployees,
+    replaceEmployees,
+    updateEmployee,
+    deleteEmployees,
+    restoreEmployees,
+  } = useEmployees()
+  const { history, log, clear: clearHistory } = useHistory()
+  const [selectedStatus, setSelectedStatus] = useState('')
+  const [showHistory, setShowHistory] = useState(false)
+  const [pending, setPending] = useState(null) // оруулах гэж буй файлын үр дүн
+  const menuRef = useRef(null)
+  const backupInput = useRef(null)
+  const csvInput = useRef(null)
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState('')
   const [selectedDepartment, setSelectedDepartment] = useState('')
@@ -47,17 +79,34 @@ export default function App() {
   // Сонгосон тушаал, хэлтсийн сүүлчийн ажилтныг устгавал "бүгд" рүү буцна
   const position = positions.some((p) => p.name === selected) ? selected : ''
   const department = departments.includes(selectedDepartment) ? selectedDepartment : ''
-  const visible = filterEmployees(employees, { query, position, department, minSalary, maxSalary, sort })
+  const visible = filterEmployees(employees, {
+    query,
+    position,
+    department,
+    status: selectedStatus,
+    minSalary,
+    maxSalary,
+    sort,
+  })
 
   const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE))
   const currentPage = Math.min(page, pageCount)
   const pageIds = visible.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE).map((e) => e.id)
   const checkedVisible = visible.filter((e) => checked.has(e.id))
   const viewing = employees.find((e) => e.id === viewingId)
-  const filtered = query || position || department || minSalary || maxSalary
+  const filtered = query || position || department || selectedStatus || minSalary || maxSalary
 
   // Шүүлт, эрэмбэ өөрчлөгдөхөд эхний хуудас руу
-  useEffect(() => setPage(1), [query, position, department, minSalary, maxSalary, sort])
+  useEffect(() => setPage(1), [query, position, department, selectedStatus, minSalary, maxSalary, sort])
+
+  // Өгөгдлийн цэсийг гадна дарахад хаана
+  useEffect(() => {
+    const close = (event) => {
+      if (menuRef.current?.open && !menuRef.current.contains(event.target)) menuRef.current.open = false
+    }
+    document.addEventListener('pointerdown', close)
+    return () => document.removeEventListener('pointerdown', close)
+  }, [])
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -94,8 +143,47 @@ export default function App() {
     setQuery('')
     setSelected('')
     setSelectedDepartment('')
+    setSelectedStatus('')
     setMinSalary('')
     setMaxSalary('')
+  }
+
+  function runMenu(action) {
+    menuRef.current.open = false
+    action()
+  }
+
+  function downloadBackup() {
+    download(backupJSON(employees), `ajiltan-noots-${today()}.json`, 'application/json')
+  }
+
+  async function readFile(event, kind) {
+    const file = event.target.files[0]
+    event.target.value = '' // ижил файлыг дахин сонгож болохоор
+    if (!file) return
+    const text = await file.text()
+    if (kind === 'backup') setPending({ kind, ...parseBackup(text) })
+    else {
+      const result = importCSV(text, employees)
+      setPending(result.error ? { kind, error: result.error } : { kind, ...result })
+    }
+  }
+
+  function handleImport() {
+    setRemoved(null)
+    setChecked(new Set())
+    if (pending.kind === 'backup') {
+      replaceEmployees(pending.employees)
+      clearFilters()
+      log('backup', `Нөөцөөс сэргээлээ: ${pending.employees.length} ажилтан`)
+      setMessage(`Нөөцөөс ${pending.employees.length} ажилтныг сэргээлээ`)
+    } else {
+      addEmployees(pending.valid)
+      clearFilters()
+      log('import', `CSV-ээс ${pending.valid.length} ажилтан нэмлээ`, pending.valid.map(fullName))
+      setMessage(`CSV-ээс ${pending.valid.length} ажилтан нэмлээ`)
+    }
+    setPending(null)
   }
 
   function toggleChecked(id) {
@@ -118,9 +206,12 @@ export default function App() {
     setRemoved(null)
     if (form.employee) {
       updateEmployee(form.employee.id, data)
+      const changes = describeChanges(form.employee, data)
+      if (changes.length) log('update', `${fullName(data)}: мэдээлэл засагдлаа`, changes)
       setMessage(`${data.firstName}: мэдээллийг хадгаллаа`)
     } else {
       addEmployee(data)
+      log('add', `${fullName(data)} бүртгэлд нэмэгдлээ`, [`${data.position}${data.department ? `, ${data.department}` : ''}`])
       clearFilters() // шинэ ажилтан жагсаалтад заавал харагдана
       setMessage(`${data.firstName}: бүртгэлд нэмлээ`)
     }
@@ -136,6 +227,11 @@ export default function App() {
         ? `${deleting.length} ажилтныг бүртгэлээс устгалаа`
         : `${deleting[0].firstName}: бүртгэлээс устгалаа`,
     )
+    log(
+      'delete',
+      deleting.length > 1 ? `${deleting.length} ажилтан устгагдлаа` : `${fullName(deleting[0])} устгагдлаа`,
+      deleting.length > 1 ? deleting.map(fullName) : [],
+    )
     setRemoved(deleting)
     setDeleting(null)
     setViewingId(null)
@@ -143,6 +239,11 @@ export default function App() {
 
   function handleUndo() {
     restoreEmployees(removed)
+    log(
+      'restore',
+      removed.length > 1 ? `${removed.length} ажилтныг буцааж сэргээлээ` : `${fullName(removed[0])} буцааж сэргээгдлээ`,
+      removed.length > 1 ? removed.map(fullName) : [],
+    )
     setMessage(
       removed.length > 1
         ? `${removed.length} ажилтныг буцааж нэмлээ`
@@ -201,6 +302,49 @@ export default function App() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
+          <div className="export">
+            <button
+              type="button"
+              className="button quiet"
+              onClick={() => download(toCSV(visible), `ajiltan-${today()}.csv`, 'text/csv;charset=utf-8')}
+              disabled={visible.length === 0}
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              CSV татах
+            </button>
+            <button type="button" className="button quiet" onClick={() => window.print()}>
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path d="M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M7 14h10v6H7z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+              </svg>
+              Хэвлэх
+            </button>
+            <details className="menu" ref={menuRef}>
+              <summary className="button quiet">
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                  <path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zm0 0v10c0 1.7 3.6 3 8 3s8-1.3 8-3V7M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" fill="none" stroke="currentColor" strokeWidth="1.8" />
+                </svg>
+                Өгөгдөл
+              </summary>
+              <div className="menu-list">
+                <button type="button" onClick={() => runMenu(downloadBackup)}>
+                  Нөөц хуулбар татах (JSON)
+                </button>
+                <button type="button" onClick={() => runMenu(() => backupInput.current.click())}>
+                  Нөөцөөс сэргээх…
+                </button>
+                <button type="button" onClick={() => runMenu(() => csvInput.current.click())}>
+                  CSV-ээс ажилтан оруулах…
+                </button>
+                <button type="button" onClick={() => runMenu(() => setShowHistory(true))}>
+                  Өөрчлөлтийн түүх
+                </button>
+              </div>
+            </details>
+            <input ref={backupInput} type="file" accept=".json,application/json" hidden onChange={(e) => readFile(e, 'backup')} />
+            <input ref={csvInput} type="file" accept=".csv,text/csv" hidden onChange={(e) => readFile(e, 'csv')} />
+          </div>
           <button type="button" className="button primary" onClick={() => setForm({})}>
             Ажилтан нэмэх
           </button>
@@ -209,7 +353,7 @@ export default function App() {
         <div className="filters">
           <label className="control">
             <span>Хэлтэс</span>
-            <select value={department} onChange={(event) => setSelectedDepartment(event.target.value)}>
+            <select aria-label="Хэлтсээр шүүх" value={department} onChange={(event) => setSelectedDepartment(event.target.value)}>
               <option value="">Бүгд</option>
               {departments.map((d) => (
                 <option key={d} value={d}>
@@ -236,30 +380,22 @@ export default function App() {
               onChange={(event) => setMaxSalary(inputFilters.salary(event.target.value))}
             />
           </div>
+          <label className="control">
+            <span>Төлөв</span>
+            <select aria-label="Төлөвөөр шүүх" value={selectedStatus} onChange={(event) => setSelectedStatus(event.target.value)}>
+              <option value="">Бүгд</option>
+              {Object.entries(STATUSES).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
           {filtered && (
             <button type="button" className="link-button" onClick={clearFilters}>
               Шүүлт цэвэрлэх
             </button>
           )}
-          <div className="export">
-            <button
-              type="button"
-              className="button quiet"
-              onClick={() => downloadCSV(visible)}
-              disabled={visible.length === 0}
-            >
-              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-                <path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              CSV татах
-            </button>
-            <button type="button" className="button quiet" onClick={() => window.print()}>
-              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-                <path d="M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M7 14h10v6H7z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-              </svg>
-              Хэвлэх
-            </button>
-          </div>
         </div>
 
         {!saved && (
@@ -293,6 +429,7 @@ export default function App() {
         </div>
 
         <Stats employees={visible} />
+        <DepartmentChart employees={visible} />
 
         {checkedVisible.length > 0 && (
           <div className="bulk" role="region" aria-label="Сонгосон ажилтнууд">
@@ -369,6 +506,14 @@ export default function App() {
           onClose={() => setForm(null)}
         />
       )}
+      {showHistory && (
+        <HistoryDialog
+          history={history}
+          onClear={() => clearHistory()}
+          onClose={() => setShowHistory(false)}
+        />
+      )}
+      {pending && <ImportDialog pending={pending} onConfirm={handleImport} onClose={() => setPending(null)} />}
       {deleting && (
         <DeleteDialog
           employees={deleting}
