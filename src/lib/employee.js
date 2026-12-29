@@ -23,6 +23,20 @@ export const MIN_HIRE_DATE = '1950-01-01'
 // Орон нутгийн цагаар өнөөдөр, YYYY-MM-DD
 export const today = () => new Date().toLocaleDateString('sv')
 
+// 2023-02-30 гэх мэт байхгүй огноог үгүйсгэнэ
+export const isRealDate = (iso) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(iso) && new Date(`${iso}T00:00:00Z`).toISOString().slice(0, 10) === iso
+
+// Гараар бичих: цифрийг ЖЖЖЖ.СС.ӨӨ болгож цэгийг өөрөө тавина. Бүтэн, бодит огноо бол ISO буцаана.
+export function typeDate(text) {
+  const digits = text.replace(/\D/g, '').slice(0, 8)
+  if (digits.length === 8) {
+    const iso = `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}`
+    if (isRealDate(iso)) return iso
+  }
+  return [digits.slice(0, 4), digits.slice(4, 6), digits.slice(6)].filter(Boolean).join('.')
+}
+
 const NAME = /^\p{L}+([\s-]\p{L}+)*$/u
 
 const normalize = (text) => text.trim().toLocaleLowerCase('mn')
@@ -59,6 +73,7 @@ export function validateEmployee(employee, others) {
     errors.email = 'Энэ имэйлтэй ажилтан бүртгэлтэй байна'
   }
   if (!employee.hireDate) errors.hireDate = 'Ажилд орсон огноог сонгоно уу'
+  else if (!isRealDate(employee.hireDate)) errors.hireDate = 'Огноог 2023.03.13 хэлбэрээр бүтэн оруулна уу'
   else if (employee.hireDate > today()) errors.hireDate = 'Ирээдүйн огноо сонгож болохгүй'
   else if (employee.hireDate < MIN_HIRE_DATE) errors.hireDate = '1950 оноос хойшхи огноо сонгоно уу'
   return errors

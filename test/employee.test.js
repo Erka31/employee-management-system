@@ -9,6 +9,8 @@ import {
   formatTenure,
   toCSV,
   inputFilters,
+  isRealDate,
+  typeDate,
   summarize,
   today,
   validateEmployee,
@@ -70,6 +72,24 @@ test('validateEmployee: нэрэнд зөвхөн үсэг, огноо ирээ�
   assert.deepEqual(Object.keys(errors).sort(), ['firstName', 'hireDate', 'lastName'])
   assert.ok(validateEmployee({ ...valid, hireDate: '1900-01-01' }, []).hireDate)
   assert.deepEqual(validateEmployee({ ...valid, hireDate: today() }, []), {})
+})
+
+test('typeDate: цэгийг өөрөө тавьж, бүтэн бодит огноог ISO болгоно', () => {
+  assert.equal(typeDate('2023'), '2023')
+  assert.equal(typeDate('20230'), '2023.0')
+  assert.equal(typeDate('2023.03.1'), '2023.03.1')
+  assert.equal(typeDate('20230313'), '2023-03-13')
+  assert.equal(typeDate('2023/03/13'), '2023-03-13')
+  assert.equal(typeDate('2023.03.13 99'), '2023-03-13')
+  assert.equal(typeDate('20230230'), '2023.02.30')
+  assert.equal(typeDate('abc'), '')
+})
+
+test('validateEmployee: дутуу эсвэл байхгүй огноог хүлээж авахгүй', () => {
+  assert.match(validateEmployee({ ...valid, hireDate: '2023.03' }, []).hireDate, /бүтэн/)
+  assert.match(validateEmployee({ ...valid, hireDate: '2023.02.30' }, []).hireDate, /бүтэн/)
+  assert.equal(isRealDate('2024-02-29'), true)
+  assert.equal(isRealDate('2023-02-29'), false)
 })
 
 test('validateEmployee: давхардсан имэйлийг хориглоно', () => {

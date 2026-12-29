@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import DateField from './DateField.jsx'
 import Modal from './Modal.jsx'
 import {
   MIN_HIRE_DATE,
@@ -34,19 +35,22 @@ export default function EmployeeForm({ employee, employees, positions, onSave, o
     else onSave(data)
   }
 
-  const field = (name, label, props = {}) => (
+  // input: талбарын оронд өөр удирдлага (жишээ нь огноо) тавих бол
+  const field = (name, label, props = {}, input) => (
     <div className="field">
       <label htmlFor={name}>{label}</label>
-      <input
-        id={name}
-        name={name}
-        autoComplete="off"
-        value={form[name]}
-        onChange={(event) => change(name, event.target.value)}
-        aria-invalid={Boolean(errors[name])}
-        aria-describedby={errors[name] ? `${name}-error` : undefined}
-        {...props}
-      />
+      {input ?? (
+        <input
+          id={name}
+          name={name}
+          autoComplete="off"
+          value={form[name]}
+          onChange={(event) => change(name, event.target.value)}
+          aria-invalid={Boolean(errors[name])}
+          aria-describedby={errors[name] ? `${name}-error` : undefined}
+          {...props}
+        />
+      )}
       {errors[name] && (
         <p className="error" id={`${name}-error`}>
           {errors[name]}
@@ -65,7 +69,21 @@ export default function EmployeeForm({ employee, employees, positions, onSave, o
           {field('department', 'Хэлтэс (заавал биш)', { list: 'departments', maxLength: 60 })}
           {field('phone', 'Утас', { type: 'tel', inputMode: 'numeric', placeholder: '99112233' })}
           {field('email', 'Имэйл', { type: 'email', maxLength: 100, placeholder: 'name@company.mn' })}
-          {field('hireDate', 'Ажилд орсон огноо', { type: 'date', min: MIN_HIRE_DATE, max: today() })}
+          {field(
+            'hireDate',
+            'Ажилд орсон огноо',
+            {},
+            <DateField
+              id="hireDate"
+              name="hireDate"
+              value={form.hireDate}
+              onChange={(value) => change('hireDate', value)}
+              min={MIN_HIRE_DATE}
+              max={today()}
+              invalid={Boolean(errors.hireDate)}
+              describedBy={errors.hireDate ? 'hireDate-error' : undefined}
+            />,
+          )}
           {field('salary', 'Цалин, ₮ (заавал биш)', { inputMode: 'numeric' })}
         </div>
         <datalist id="positions">
