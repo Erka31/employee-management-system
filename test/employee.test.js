@@ -6,6 +6,8 @@ import {
   emptyEmployee,
   filterEmployees,
   formatSalary,
+  inputFilters,
+  today,
   validateEmployee,
 } from '../src/lib/employee.js'
 
@@ -48,6 +50,23 @@ test('validateEmployee: зөв мэдээлэлд алдаагүй', () => {
 test('validateEmployee: дутуу, буруу талбар бүрийг мэдэгдэнэ', () => {
   const errors = validateEmployee({ ...valid, lastName: '', phone: '9900', email: 'nomin', hireDate: '' }, [])
   assert.deepEqual(Object.keys(errors).sort(), ['email', 'hireDate', 'lastName', 'phone'])
+})
+
+test('inputFilters: утас, цалинд зөвхөн тоо, нэрэнд зөвхөн үсэг', () => {
+  assert.equal(inputFilters.phone('99ab-11 22c33'), '99112233')
+  assert.equal(inputFilters.phone('991122334455'), '99112233')
+  assert.equal(inputFilters.phone('+976 9911 2233'), '99112233')
+  assert.equal(inputFilters.salary('00 2,500,000₮'), '2500000')
+  assert.equal(inputFilters.firstName('Номин123!@'), 'Номин')
+  assert.equal(inputFilters.lastName('Батболд-Дорж'), 'Батболд-Дорж')
+  assert.equal(inputFilters.email(' nomin @example.com '), 'nomin@example.com')
+})
+
+test('validateEmployee: нэрэнд зөвхөн үсэг, огноо ирээдүй эсвэл хэт хуучин биш', () => {
+  const errors = validateEmployee({ ...valid, firstName: '-', lastName: 'Бат  -', hireDate: '9999-01-01' }, [])
+  assert.deepEqual(Object.keys(errors).sort(), ['firstName', 'hireDate', 'lastName'])
+  assert.ok(validateEmployee({ ...valid, hireDate: '1900-01-01' }, []).hireDate)
+  assert.deepEqual(validateEmployee({ ...valid, hireDate: today() }, []), {})
 })
 
 test('validateEmployee: давхардсан имэйлийг хориглоно', () => {

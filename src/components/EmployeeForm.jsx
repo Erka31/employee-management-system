@@ -1,6 +1,13 @@
 import { useState } from 'react'
 import Modal from './Modal.jsx'
-import { cleanEmployee, emptyEmployee, validateEmployee } from '../lib/employee.js'
+import {
+  MIN_HIRE_DATE,
+  cleanEmployee,
+  emptyEmployee,
+  inputFilters,
+  today,
+  validateEmployee,
+} from '../lib/employee.js'
 
 export default function EmployeeForm({ employee, employees, positions, onSave, onClose }) {
   const [form, setForm] = useState(
@@ -12,6 +19,7 @@ export default function EmployeeForm({ employee, employees, positions, onSave, o
   const departments = [...new Set(employees.map((e) => e.department).filter(Boolean))]
 
   function change(name, value) {
+    if (inputFilters[name]) value = inputFilters[name](value)
     setForm((f) => ({ ...f, [name]: value }))
     setErrors((e) => ({ ...e, [name]: undefined }))
   }
@@ -51,17 +59,14 @@ export default function EmployeeForm({ employee, employees, positions, onSave, o
     <Modal title={employee ? 'Мэдээлэл засах' : 'Ажилтан нэмэх'} onClose={onClose}>
       <form onSubmit={submit} noValidate>
         <div className="form-grid">
-          {field('lastName', 'Овог', { autoFocus: true })}
-          {field('firstName', 'Нэр')}
-          {field('position', 'Албан тушаал', { list: 'positions' })}
-          {field('department', 'Хэлтэс (заавал биш)', { list: 'departments' })}
-          {field('phone', 'Утас', { type: 'tel', inputMode: 'numeric' })}
-          {field('email', 'Имэйл', { type: 'email' })}
-          {field('hireDate', 'Ажилд орсон огноо', { type: 'date' })}
-          {field('salary', 'Цалин, ₮ (заавал биш)', {
-            inputMode: 'numeric',
-            onChange: (event) => change('salary', event.target.value.replace(/\D/g, '').slice(0, 12)),
-          })}
+          {field('lastName', 'Овог', { autoFocus: true, maxLength: 40 })}
+          {field('firstName', 'Нэр', { maxLength: 40 })}
+          {field('position', 'Албан тушаал', { list: 'positions', maxLength: 60 })}
+          {field('department', 'Хэлтэс (заавал биш)', { list: 'departments', maxLength: 60 })}
+          {field('phone', 'Утас', { type: 'tel', inputMode: 'numeric', placeholder: '99112233' })}
+          {field('email', 'Имэйл', { type: 'email', maxLength: 100, placeholder: 'name@company.mn' })}
+          {field('hireDate', 'Ажилд орсон огноо', { type: 'date', min: MIN_HIRE_DATE, max: today() })}
+          {field('salary', 'Цалин, ₮ (заавал биш)', { inputMode: 'numeric' })}
         </div>
         <datalist id="positions">
           {positions.map((p) => (

@@ -9,6 +9,22 @@ export const emptyEmployee = {
   salary: '',
 }
 
+// Оруулах үед шүүх дүрэм: тохирохгүй тэмдэгтийг бичихэд нь хаяна
+export const inputFilters = {
+  lastName: (v) => v.replace(/[^\p{L}\s-]/gu, ''),
+  firstName: (v) => v.replace(/[^\p{L}\s-]/gu, ''),
+  // "+976 9911 2233" гэж хуулж оруулбал улсын кодыг хасна
+  phone: (v) => v.replace(/\D/g, '').replace(/^976(?=\d{8})/, '').slice(0, 8),
+  email: (v) => v.replace(/\s/g, ''),
+  salary: (v) => v.replace(/\D/g, '').replace(/^0+/, '').slice(0, 12),
+}
+
+export const MIN_HIRE_DATE = '1950-01-01'
+// Орон нутгийн цагаар өнөөдөр, YYYY-MM-DD
+export const today = () => new Date().toLocaleDateString('sv')
+
+const NAME = /^\p{L}+([\s-]\p{L}+)*$/u
+
 const normalize = (text) => text.trim().toLocaleLowerCase('mn')
 
 // "программист" гэж бичсэн ч бүртгэлтэй "Программист"-тай нэг гэж үзнэ
@@ -32,7 +48,9 @@ export function cleanEmployee(form, positions, departments = []) {
 export function validateEmployee(employee, others) {
   const errors = {}
   if (!employee.lastName) errors.lastName = 'Овгоо оруулна уу'
+  else if (!NAME.test(employee.lastName)) errors.lastName = 'Овогт зөвхөн үсэг бичнэ үү'
   if (!employee.firstName) errors.firstName = 'Нэрээ оруулна уу'
+  else if (!NAME.test(employee.firstName)) errors.firstName = 'Нэрэнд зөвхөн үсэг бичнэ үү'
   if (!employee.position) errors.position = 'Албан тушаал оруулна уу'
   if (!/^\d{8}$/.test(employee.phone)) errors.phone = 'Утасны дугаар 8 оронтой байна'
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(employee.email)) {
@@ -41,6 +59,8 @@ export function validateEmployee(employee, others) {
     errors.email = 'Энэ имэйлтэй ажилтан бүртгэлтэй байна'
   }
   if (!employee.hireDate) errors.hireDate = 'Ажилд орсон огноог сонгоно уу'
+  else if (employee.hireDate > today()) errors.hireDate = 'Ирээдүйн огноо сонгож болохгүй'
+  else if (employee.hireDate < MIN_HIRE_DATE) errors.hireDate = '1950 оноос хойшхи огноо сонгоно уу'
   return errors
 }
 
