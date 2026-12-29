@@ -10,6 +10,8 @@ import { useEmployees } from './hooks/useEmployees.js'
 import { SORTS, countPositions, filterEmployees, inputFilters, today, toCSV } from './lib/employee.js'
 
 const PAGE_SIZE = 10
+// 2500000 → 2,500,000; хадгалах утга нь цифр хэвээр
+const withCommas = (digits) => digits.replace(/\B(?=(\d{3})+$)/g, ',')
 const THEME_KEY = 'ems.theme'
 
 function downloadCSV(employees) {
@@ -205,10 +207,10 @@ export default function App() {
         </div>
 
         <div className="filters">
-          <label>
-            Хэлтэс
+          <label className="control">
+            <span>Хэлтэс</span>
             <select value={department} onChange={(event) => setSelectedDepartment(event.target.value)}>
-              <option value="">Бүх хэлтэс</option>
+              <option value="">Бүгд</option>
               {departments.map((d) => (
                 <option key={d} value={d}>
                   {d}
@@ -216,24 +218,24 @@ export default function App() {
               ))}
             </select>
           </label>
-          <fieldset className="salary-range">
-            <legend>Цалин, ₮</legend>
+          <div className="control salary-range" role="group" aria-labelledby="salary-label">
+            <span id="salary-label">Цалин, ₮</span>
             <input
               inputMode="numeric"
               aria-label="Цалингийн доод хэмжээ"
-              placeholder="Доод"
-              value={minSalary}
+              placeholder="доод"
+              value={withCommas(minSalary)}
               onChange={(event) => setMinSalary(inputFilters.salary(event.target.value))}
             />
             <span aria-hidden="true">–</span>
             <input
               inputMode="numeric"
               aria-label="Цалингийн дээд хэмжээ"
-              placeholder="Дээд"
-              value={maxSalary}
+              placeholder="дээд"
+              value={withCommas(maxSalary)}
               onChange={(event) => setMaxSalary(inputFilters.salary(event.target.value))}
             />
-          </fieldset>
+          </div>
           {filtered && (
             <button type="button" className="link-button" onClick={clearFilters}>
               Шүүлт цэвэрлэх
@@ -242,13 +244,19 @@ export default function App() {
           <div className="export">
             <button
               type="button"
-              className="button"
+              className="button quiet"
               onClick={() => downloadCSV(visible)}
               disabled={visible.length === 0}
             >
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
               CSV татах
             </button>
-            <button type="button" className="button" onClick={() => window.print()}>
+            <button type="button" className="button quiet" onClick={() => window.print()}>
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path d="M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M7 14h10v6H7z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+              </svg>
               Хэвлэх
             </button>
           </div>
