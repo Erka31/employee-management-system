@@ -6,6 +6,8 @@ import {
   emptyEmployee,
   filterEmployees,
   formatSalary,
+  formatTenure,
+  toCSV,
   inputFilters,
   summarize,
   today,
@@ -117,6 +119,35 @@ test('summarize: тоо, цалингийн сан, дундаж; цалингү
   assert.equal(s.averageSalary, 2500000)
   assert.ok(Math.abs(s.averageYears - 7 / 3) < 0.01)
   assert.deepEqual(summarize([]), { count: 0, payroll: 0, averageSalary: null, averageYears: null })
+})
+
+test('filterEmployees: хэлтэс, цалингийн хязгаараар шүүнэ; цалингүйг хасна', () => {
+  const rows = [
+    { ...valid, id: 'a', department: 'Технологи', salary: 2000000 },
+    { ...valid, id: 'b', department: 'Санхүү', salary: 3500000 },
+    { ...valid, id: 'c', department: 'Технологи', salary: null },
+  ]
+  const ids = (opts) => filterEmployees(rows, { query: '', position: '', ...opts }).map((e) => e.id).sort()
+  assert.deepEqual(ids({ department: 'Технологи' }), ['a', 'c'])
+  assert.deepEqual(ids({ minSalary: '2500000' }), ['b'])
+  assert.deepEqual(ids({ maxSalary: '2000000' }), ['a'])
+  assert.deepEqual(ids({ minSalary: '1000000', maxSalary: '4000000', department: 'Технологи' }), ['a'])
+})
+
+test('formatTenure: жил, сараар', () => {
+  const now = new Date(2026, 11, 30)
+  assert.equal(formatTenure('2023-03-13', now), '3 жил 9 сар')
+  assert.equal(formatTenure('2025-12-30', now), '1 жил')
+  assert.equal(formatTenure('2026-06-30', now), '6 сар')
+  assert.equal(formatTenure('2026-12-01', now), '1 сар хүрэхгүй')
+  assert.equal(formatTenure('2026-11-30', now), '1 сар')
+})
+
+test('toCSV: BOM, гарчиг, таслал, хашилт, томьёоноос хамгаалах', () => {
+  const csv = toCSV([{ ...valid, lastName: '=SUM(A1)', position: 'Ахлах, "senior"', salary: null }])
+  assert.ok(csv.startsWith('\uFEFFОвог,Нэр,'))
+  const [, row] = csv.slice(1).split('\r\n')
+  assert.equal(row, `'=SUM(A1),Номин,"Ахлах, ""senior""",Технологи,99000001,nomin@example.com,2023-03-13,`)
 })
 
 test('countPositions: олон ажилтантай тушаал эхэнд', () => {

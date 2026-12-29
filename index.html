@@ -6,6 +6,16 @@
     <meta name="description" content="Ажилтны мэдээлэл бүртгэх, засах, хайх, шүүх веб систем" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <title>Ажилтны бүртгэл</title>
+    <script>
+      // Хуудас зурагдахаас өмнө горимоо тавьж, цайвараас харанхуй руу анивчихаас сэргийлнэ
+      try {
+        document.documentElement.dataset.theme =
+          localStorage.getItem('ems.theme') ||
+          (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+      } catch {
+        document.documentElement.dataset.theme = 'light'
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

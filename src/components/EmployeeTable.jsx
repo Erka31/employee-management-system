@@ -8,7 +8,22 @@ const Icon = ({ d }) => (
 const PENCIL = 'M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4'
 const TRASH = 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'
 
-export default function EmployeeTable({ employees, sort, onSort, onEdit, onDelete }) {
+// employees: шүүсэн бүх мөр. pageIds-д ороогүй мөр дэлгэцэнд нуугдаж, зөвхөн хэвлэхэд гарна.
+export default function EmployeeTable({
+  employees,
+  pageIds,
+  checked,
+  onCheck,
+  onCheckPage,
+  sort,
+  onSort,
+  onView,
+  onEdit,
+  onDelete,
+}) {
+  const pageChecked = pageIds.filter((id) => checked.has(id)).length
+  const allChecked = pageChecked > 0 && pageChecked === pageIds.length
+
   const sortable = (key, className) => {
     const active = sort.key === key
     return (
@@ -31,6 +46,15 @@ export default function EmployeeTable({ employees, sort, onSort, onEdit, onDelet
     <table>
       <thead>
         <tr>
+          <th scope="col" className="select">
+            <input
+              type="checkbox"
+              aria-label="Энэ хуудасны бүх ажилтныг сонгох"
+              checked={allChecked}
+              ref={(el) => el && (el.indeterminate = pageChecked > 0 && !allChecked)}
+              onChange={() => onCheckPage(!allChecked)}
+            />
+          </th>
           {sortable('name')}
           {sortable('position')}
           <th scope="col">Холбоо барих</th>
@@ -45,10 +69,22 @@ export default function EmployeeTable({ employees, sort, onSort, onEdit, onDelet
         {employees.map((e) => {
           const name = `${e.lastName} ${e.firstName}`
           const hue = { '--hue': positionHue(e.position) }
+          const isChecked = checked.has(e.id)
+          const className = [isChecked && 'checked', !pageIds.includes(e.id) && 'off-page']
+            .filter(Boolean)
+            .join(' ')
           return (
-            <tr key={e.id}>
+            <tr key={e.id} className={className || undefined}>
+              <td className="select">
+                <input
+                  type="checkbox"
+                  aria-label={`${name}: сонгох`}
+                  checked={isChecked}
+                  onChange={() => onCheck(e.id)}
+                />
+              </td>
               <th scope="row">
-                <div className="person">
+                <button type="button" className="person" onClick={() => onView(e)}>
                   <span className="avatar" style={hue} aria-hidden="true">
                     {e.lastName[0]}
                     {e.firstName[0]}
@@ -56,7 +92,7 @@ export default function EmployeeTable({ employees, sort, onSort, onEdit, onDelet
                   <span>
                     <span className="last-name">{e.lastName}</span> {e.firstName}
                   </span>
-                </div>
+                </button>
               </th>
               <td>
                 <span className="pill" style={hue}>

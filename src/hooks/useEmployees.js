@@ -26,10 +26,10 @@ export function useEmployees() {
   const updateEmployee = (id, data) =>
     setEmployees((list) => list.map((e) => (e.id === id ? { ...e, ...data } : e)))
 
-  const deleteEmployee = (id) => setEmployees((list) => list.filter((e) => e.id !== id))
+  const deleteEmployees = (ids) => setEmployees((list) => list.filter((e) => !ids.includes(e.id)))
 
   // Устгасныг буцаахад хуучин id-тай нь сэргээнэ
-  const restoreEmployee = (employee) => setEmployees((list) => [...list, employee])
+  const restoreEmployees = (removed) => setEmployees((list) => [...list, ...removed])
 
-  return { employees, saved, addEmployee, updateEmployee, deleteEmployee, restoreEmployee }
+  return { employees, saved, addEmployee, updateEmployee, deleteEmployees, restoreEmployees }
 }

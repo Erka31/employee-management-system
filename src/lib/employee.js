@@ -75,17 +75,64 @@ export const SORTS = {
   salary: { label: 'Цалин', compare: (a, b) => (a.salary ?? -1) - (b.salary ?? -1) },
 }
 
-// Нэр эсвэл овгоор хайж, албан тушаалаар шүүж, эрэмбэлнэ. Хоосон position = бүгд.
-export function filterEmployees(employees, { query, position, sort = { key: 'name', dir: 'asc' } }) {
+// Нэр, овгоор хайж; тушаал, хэлтэс, цалингаар шүүж; эрэмбэлнэ. Хоосон утга = шүүхгүй.
+export function filterEmployees(
+  employees,
+  { query, position, department = '', minSalary = '', maxSalary = '', sort = { key: 'name', dir: 'asc' } },
+) {
   const sign = sort.dir === 'desc' ? -1 : 1
   const words = normalize(query).split(/\s+/).filter(Boolean)
+  const min = minSalary === '' ? -Infinity : Number(minSalary)
+  const max = maxSalary === '' ? Infinity : Number(maxSalary)
+  const bySalary = minSalary !== '' || maxSalary !== ''
   return employees
     .filter((e) => !position || e.position === position)
+    .filter((e) => !department || e.department === department)
+    // Цалингаар шүүж байхад цалин оруулаагүй ажилтан харагдахгүй
+    .filter((e) => !bySalary || (e.salary != null && e.salary >= min && e.salary <= max))
     .filter((e) => {
       const name = normalize(`${e.lastName} ${e.firstName}`)
       return words.every((word) => name.includes(word))
     })
     .sort((a, b) => sign * SORTS[sort.key].compare(a, b) || byName(a, b))
+}
+
+// "2 жил 3 сар" хэлбэрээр ажилласан хугацаа
+export function formatTenure(hireDate, now = new Date()) {
+  const [y, m, d] = hireDate.split('-').map(Number)
+  let months = (now.getFullYear() - y) * 12 + (now.getMonth() + 1 - m)
+  if (now.getDate() < d) months -= 1
+  if (months < 1) return '1 сар хүрэхгүй'
+  const years = Math.floor(months / 12)
+  const rest = months % 12
+  return [years && `${years} жил`, rest && `${rest} сар`].filter(Boolean).join(' ')
+}
+
+const CSV_COLUMNS = [
+  ['Овог', 'lastName'],
+  ['Нэр', 'firstName'],
+  ['Албан тушаал', 'position'],
+  ['Хэлтэс', 'department'],
+  ['Утас', 'phone'],
+  ['Имэйл', 'email'],
+  ['Ажилд орсон', 'hireDate'],
+  ['Цалин', 'salary'],
+]
+
+const csvCell = (value) => {
+  let text = value == null ? '' : String(value)
+  // Excel "=..." гэх мэтийг томьёо гэж ажиллуулахаас сэргийлнэ
+  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`
+  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
+}
+
+// Excel кирилл үсгийг зөв уншихын тулд BOM-оор эхэлнэ
+export function toCSV(employees) {
+  const rows = [
+    CSV_COLUMNS.map(([label]) => label),
+    ...employees.map((e) => CSV_COLUMNS.map(([, key]) => e[key])),
+  ]
+  return '\uFEFF' + rows.map((row) => row.map(csvCell).join(',')).join('\r\n')
 }
 
 const YEAR_MS = 365.25 * 24 * 60 * 60 * 1000
