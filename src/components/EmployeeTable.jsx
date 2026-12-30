@@ -2,7 +2,14 @@ import { SORTS, STATUSES, formatDate, formatPhone, formatSalary } from '../lib/e
 
 const Icon = ({ d }) => (
   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-    <path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    <path
+      d={d}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </svg>
 )
 const PENCIL = 'M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4'
@@ -72,7 +79,11 @@ export default function EmployeeTable({
           const hue = { '--hue': hues[e.position] }
           const isChecked = checked.has(e.id)
           const status = e.status ?? 'active'
-          const className = [isChecked && 'checked', !pageIds.includes(e.id) && 'off-page', status === 'ended' && 'ended']
+          const className = [
+            isChecked && 'checked',
+            !pageIds.includes(e.id) && 'off-page',
+            status === 'ended' && 'ended',
+          ]
             .filter(Boolean)
             .join(' ')
           return (
@@ -110,7 +121,9 @@ export default function EmployeeTable({
                 </small>
               </td>
               <td data-label="Ажилд орсон">{formatDate(e.hireDate)}</td>
-              <td data-label="Цалин" className="number">{formatSalary(e.salary)}</td>
+              <td data-label="Цалин" className="number">
+                {formatSalary(e.salary)}
+              </td>
               <td className="row-actions">
                 <button type="button" onClick={() => onEdit(e)} aria-label={`${name}: засах`} title="Засах">
                   <Icon d={PENCIL} />

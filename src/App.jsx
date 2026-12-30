@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 import DataMenu from './components/DataMenu.jsx'
 import DeleteDialog from './components/DeleteDialog.jsx'
 import DepartmentChart from './components/DepartmentChart.jsx'
@@ -13,13 +13,21 @@ import PositionFilter from './components/PositionFilter.jsx'
 import Stats from './components/Stats.jsx'
 import ThemeToggle from './components/ThemeToggle.jsx'
 import Toast from './components/Toast.jsx'
-import { conflicts, createId, useEmployees } from './hooks/useEmployees.js'
+import { createId, useEmployees } from './hooks/useEmployees.js'
 import { useFilters } from './hooks/useFilters.js'
 import { useHistory } from './hooks/useHistory.js'
 import { usePositionHues } from './hooks/usePositionHues.js'
 import { useTheme } from './hooks/useTheme.js'
 import { download } from './lib/download.js'
-import { SORTS, countPositions, describeChanges, filterEmployees, importCSV, today, toCSV } from './lib/employee.js'
+import {
+  SORTS,
+  countPositions,
+  describeChanges,
+  filterEmployees,
+  importCSV,
+  today,
+  toCSV,
+} from './lib/employee.js'
 import { backupJSON, parseBackup } from './lib/storage.js'
 
 const PAGE_SIZE = 10
@@ -41,9 +49,15 @@ export default function App() {
   const { history, log, clear: clearHistory, replace: replaceHistory } = useHistory()
   const { theme, toggleTheme } = useTheme()
   const [page, setPage] = useState(1)
-  const { filters, set: setFilter, sort, setSort, toggleSort, clear: clearFilters, active } = useFilters(() =>
-    setPage(1),
-  )
+  const {
+    filters,
+    set: setFilter,
+    sort,
+    setSort,
+    toggleSort,
+    clear: clearFilters,
+    active,
+  } = useFilters(() => setPage(1))
   const [checked, setChecked] = useState(() => new Set())
   const [form, setForm] = useState(null) // null | { employee?: засах ажилтан }
   const [viewingId, setViewingId] = useState(null)
@@ -53,11 +67,6 @@ export default function App() {
   // { text, undo? }: undo нь "Буцаах" дарахад ажиллах функц
   const [notice, setNotice] = useState(null)
   const dismiss = useCallback(() => setNotice(null), [])
-  // "Буцаах" хэдэн секундын дараа дарагдана: тэр үеийн жагсаалтыг энэ ref-ээс уншина
-  const latest = useRef(employees)
-  useEffect(() => {
-    latest.current = employees
-  }, [employees])
 
   const positions = countPositions(employees)
   const hues = usePositionHues(positions.map((p) => p.name))
@@ -99,7 +108,9 @@ export default function App() {
       setNotice({ text: `${data.firstName}: мэдээллийг хадгаллаа` })
     } else {
       addEmployee(data)
-      log('add', `${fullName(data)} бүртгэлд нэмэгдлээ`, [[data.position, data.department].filter(Boolean).join(', ')])
+      log('add', `${fullName(data)} бүртгэлд нэмэгдлээ`, [
+        [data.position, data.department].filter(Boolean).join(', '),
+      ])
       clearFilters() // шинэ ажилтан жагсаалтад заавал харагдана
       setNotice({ text: `${data.firstName}: бүртгэлд нэмлээ` })
     }
@@ -117,7 +128,11 @@ export default function App() {
       plural(removed, removed.map(fullName), []),
     )
     setNotice({
-      text: plural(removed, `${removed.length} ажилтныг бүртгэлээс устгалаа`, `${removed[0].firstName}: бүртгэлээс устгалаа`),
+      text: plural(
+        removed,
+        `${removed.length} ажилтныг бүртгэлээс устгалаа`,
+        `${removed[0].firstName}: бүртгэлээс устгалаа`,
+      ),
       undo: () => undoDelete(removed),
     })
     setDeleting(null)
@@ -126,11 +141,18 @@ export default function App() {
 
   // Энэ хооронд ижил имэйл, утастай ажилтан нэмэгдсэн бол тэрийг сэргээхгүй
   function undoDelete(removed) {
-    const restorable = removed.filter((r) => !conflicts(r, latest.current))
-    restoreEmployees(removed)
+    const restorable = restoreEmployees(removed)
     const skipped = removed.length - restorable.length
     if (restorable.length) {
-      log('restore', plural(restorable, `${restorable.length} ажилтныг буцааж сэргээлээ`, `${fullName(restorable[0])} буцааж сэргээгдлээ`), plural(restorable, restorable.map(fullName), []))
+      log(
+        'restore',
+        plural(
+          restorable,
+          `${restorable.length} ажилтныг буцааж сэргээлээ`,
+          `${fullName(restorable[0])} буцааж сэргээгдлээ`,
+        ),
+        plural(restorable, restorable.map(fullName), []),
+      )
     }
     setNotice({
       text:
@@ -209,7 +231,9 @@ export default function App() {
             canExport={visible.length > 0}
             onExportCSV={() => download(toCSV(visible), `ajiltan-${today()}.csv`, 'text/csv;charset=utf-8')}
             onPrint={() => window.print()}
-            onBackup={() => download(backupJSON(employees, history), `ajiltan-noots-${today()}.json`, 'application/json')}
+            onBackup={() =>
+              download(backupJSON(employees, history), `ajiltan-noots-${today()}.json`, 'application/json')
+            }
             onRestore={readBackup}
             onImport={readCSV}
             onHistory={() => setShowHistory(true)}
@@ -340,7 +364,9 @@ export default function App() {
       {showHistory && (
         <HistoryDialog history={history} onClear={clearHistory} onClose={() => setShowHistory(false)} />
       )}
-      {pending && <ImportDialog pending={pending} onConfirm={handleImport} onClose={() => setPending(null)} />}
+      {pending && (
+        <ImportDialog pending={pending} onConfirm={handleImport} onClose={() => setPending(null)} />
+      )}
       {deleting && (
         <DeleteDialog employees={deleting} onConfirm={handleDelete} onClose={() => setDeleting(null)} />
       )}

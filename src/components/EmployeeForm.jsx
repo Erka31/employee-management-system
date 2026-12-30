@@ -14,7 +14,12 @@ import {
 export default function EmployeeForm({ employee, employees, positions, onSave, onClose }) {
   const [form, setForm] = useState(
     employee
-      ? { ...employee, salary: employee.salary ?? '', status: employee.status ?? 'active', endDate: employee.endDate ?? '' }
+      ? {
+          ...employee,
+          salary: employee.salary ?? '',
+          status: employee.status ?? 'active',
+          endDate: employee.endDate ?? '',
+        }
       : emptyEmployee,
   )
   const [errors, setErrors] = useState({})
@@ -92,7 +97,12 @@ export default function EmployeeForm({ employee, employees, positions, onSave, o
             'status',
             'Төлөв',
             {},
-            <select id="status" name="status" value={form.status} onChange={(event) => change('status', event.target.value)}>
+            <select
+              id="status"
+              name="status"
+              value={form.status}
+              onChange={(event) => change('status', event.target.value)}
+            >
               {Object.entries(STATUSES).map(([key, label]) => (
                 <option key={key} value={key}>
                   {label}

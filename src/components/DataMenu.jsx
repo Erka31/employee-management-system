@@ -4,7 +4,15 @@ const DB_ICON =
   'M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zm0 0v10c0 1.7 3.6 3 8 3s8-1.3 8-3V7M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3'
 
 // Татах, хэвлэх, нөөцлөх, оруулах, түүх. Файл сонгоход текстийг нь буцаана.
-export default function DataMenu({ canExport, onExportCSV, onPrint, onBackup, onRestore, onImport, onHistory }) {
+export default function DataMenu({
+  canExport,
+  onExportCSV,
+  onPrint,
+  onBackup,
+  onRestore,
+  onImport,
+  onHistory,
+}) {
   const menuRef = useRef(null)
   const backupInput = useRef(null)
   const csvInput = useRef(null)
@@ -18,12 +26,13 @@ export default function DataMenu({ canExport, onExportCSV, onPrint, onBackup, on
     return () => document.removeEventListener('pointerdown', close)
   }, [])
 
-  const run = (action) => () => {
+  // Цэсийг хаагаад үйлдлийг хийнэ (event handler дотор дуудагдана)
+  function run(action) {
     menuRef.current.open = false
     action()
   }
 
-  const readFile = (handler) => async (event) => {
+  async function readFile(event, handler) {
     const file = event.target.files[0]
     event.target.value = '' // ижил файлыг дахин сонгож болохоор
     if (file) handler(await file.text())
@@ -47,29 +56,41 @@ export default function DataMenu({ canExport, onExportCSV, onPrint, onBackup, on
         Өгөгдөл
       </summary>
       <div className="menu-list">
-        <button type="button" onClick={run(onExportCSV)} disabled={!canExport}>
+        <button type="button" onClick={() => run(onExportCSV)} disabled={!canExport}>
           Жагсаалтыг CSV-ээр татах
         </button>
-        <button type="button" onClick={run(onPrint)}>
+        <button type="button" onClick={() => run(onPrint)}>
           Хэвлэх
         </button>
         <hr />
-        <button type="button" onClick={run(onBackup)}>
+        <button type="button" onClick={() => run(onBackup)}>
           Нөөц хуулбар татах (JSON)
         </button>
-        <button type="button" onClick={run(() => backupInput.current.click())}>
+        <button type="button" onClick={() => run(() => backupInput.current.click())}>
           Нөөцөөс сэргээх…
         </button>
-        <button type="button" onClick={run(() => csvInput.current.click())}>
+        <button type="button" onClick={() => run(() => csvInput.current.click())}>
           CSV-ээс ажилтан оруулах…
         </button>
         <hr />
-        <button type="button" onClick={run(onHistory)}>
+        <button type="button" onClick={() => run(onHistory)}>
           Өөрчлөлтийн түүх
         </button>
       </div>
-      <input ref={backupInput} type="file" accept=".json,application/json" hidden onChange={readFile(onRestore)} />
-      <input ref={csvInput} type="file" accept=".csv,text/csv" hidden onChange={readFile(onImport)} />
+      <input
+        ref={backupInput}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        onChange={(event) => readFile(event, onRestore)}
+      />
+      <input
+        ref={csvInput}
+        type="file"
+        accept=".csv,text/csv"
+        hidden
+        onChange={(event) => readFile(event, onImport)}
+      />
     </details>
   )
 }

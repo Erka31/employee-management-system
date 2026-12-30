@@ -61,12 +61,18 @@ export function parseBackup(text) {
   const employees = sanitizeEmployees(list)
   if (!employees) return { error: 'Файлд ажилтны жагсаалт олдсонгүй.' }
   // Хуучин (1-р хувилбарын) нөөцөд түүх байхгүй
-  const history = Array.isArray(data?.history) ? data.history.filter((h) => h && typeof h.text === 'string') : null
+  const history = Array.isArray(data?.history)
+    ? data.history.filter((h) => h && typeof h.text === 'string')
+    : null
   return { employees, history, skipped: list.length - employees.length }
 }
 
 export const backupJSON = (employees, history = []) =>
-  JSON.stringify({ app: 'ems', version: 2, exportedAt: new Date().toISOString(), employees, history }, null, 2)
+  JSON.stringify(
+    { app: 'ems', version: 2, exportedAt: new Date().toISOString(), employees, history },
+    null,
+    2,
+  )
 
 export function loadHistory() {
   try {

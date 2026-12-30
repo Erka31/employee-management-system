@@ -16,7 +16,11 @@ export const inputFilters = {
   lastName: (v) => v.replace(/[^\p{L}\s-]/gu, ''),
   firstName: (v) => v.replace(/[^\p{L}\s-]/gu, ''),
   // "+976 9911 2233" гэж хуулж оруулбал улсын кодыг хасна
-  phone: (v) => v.replace(/\D/g, '').replace(/^976(?=\d{8})/, '').slice(0, 8),
+  phone: (v) =>
+    v
+      .replace(/\D/g, '')
+      .replace(/^976(?=\d{8})/, '')
+      .slice(0, 8),
   email: (v) => v.replace(/\s/g, ''),
   salary: (v) => v.replace(/\D/g, '').replace(/^0+/, '').slice(0, 12),
 }
@@ -72,7 +76,8 @@ export function validateEmployee(employee, others) {
   else if (!NAME.test(employee.firstName)) errors.firstName = 'Нэрэнд зөвхөн үсэг бичнэ үү'
   if (!employee.position) errors.position = 'Албан тушаал оруулна уу'
   if (!/^\d{8}$/.test(employee.phone)) errors.phone = 'Утасны дугаар 8 оронтой байна'
-  else if (others.some((o) => o.phone === employee.phone)) errors.phone = 'Энэ утасны дугаартай ажилтан бүртгэлтэй байна'
+  else if (others.some((o) => o.phone === employee.phone))
+    errors.phone = 'Энэ утасны дугаартай ажилтан бүртгэлтэй байна'
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(employee.email)) {
     errors.email = 'Имэйлээ name@company.mn хэлбэрээр оруулна уу'
   } else if (others.some((o) => o.email === employee.email)) {
@@ -107,25 +112,35 @@ export const SORTS = {
 // Нэр, овгоор хайж; тушаал, хэлтэс, цалингаар шүүж; эрэмбэлнэ. Хоосон утга = шүүхгүй.
 export function filterEmployees(
   employees,
-  { query, position, department = '', status = '', minSalary = '', maxSalary = '', sort = { key: 'name', dir: 'asc' } },
+  {
+    query,
+    position,
+    department = '',
+    status = '',
+    minSalary = '',
+    maxSalary = '',
+    sort = { key: 'name', dir: 'asc' },
+  },
 ) {
   const sign = sort.dir === 'desc' ? -1 : 1
   const words = normalize(query).split(/\s+/).filter(Boolean)
   const min = minSalary === '' ? -Infinity : Number(minSalary)
   const max = maxSalary === '' ? Infinity : Number(maxSalary)
   const bySalary = minSalary !== '' || maxSalary !== ''
-  return employees
-    .filter((e) => !position || e.position === position)
-    .filter((e) => !department || e.department === department)
-    .filter((e) => !status || (e.status ?? 'active') === status)
-    // Цалингаар шүүж байхад цалин оруулаагүй ажилтан харагдахгүй
-    .filter((e) => !bySalary || (e.salary != null && e.salary >= min && e.salary <= max))
-    .filter((e) => {
-      // Нэр, овог, утас, имэйлээр хайна
-      const text = normalize(`${e.lastName} ${e.firstName} ${e.phone} ${e.email}`)
-      return words.every((word) => text.includes(word))
-    })
-    .sort((a, b) => sign * SORTS[sort.key].compare(a, b) || byName(a, b))
+  return (
+    employees
+      .filter((e) => !position || e.position === position)
+      .filter((e) => !department || e.department === department)
+      .filter((e) => !status || (e.status ?? 'active') === status)
+      // Цалингаар шүүж байхад цалин оруулаагүй ажилтан харагдахгүй
+      .filter((e) => !bySalary || (e.salary != null && e.salary >= min && e.salary <= max))
+      .filter((e) => {
+        // Нэр, овог, утас, имэйлээр хайна
+        const text = normalize(`${e.lastName} ${e.firstName} ${e.phone} ${e.email}`)
+        return words.every((word) => text.includes(word))
+      })
+      .sort((a, b) => sign * SORTS[sort.key].compare(a, b) || byName(a, b))
+  )
 }
 
 // "2 жил 3 сар" хэлбэрээр ажилласан хугацаа
@@ -170,7 +185,9 @@ const csvCell = (value) => {
 export function toCSV(employees) {
   const rows = [
     CSV_COLUMNS.map(([label]) => label),
-    ...employees.map((e) => CSV_COLUMNS.map(([, key]) => (key === 'status' ? STATUSES[e.status ?? 'active'] : e[key]))),
+    ...employees.map((e) =>
+      CSV_COLUMNS.map(([, key]) => (key === 'status' ? STATUSES[e.status ?? 'active'] : e[key])),
+    ),
   ]
   return '\uFEFF' + rows.map((row) => row.map(csvCell).join(',')).join('\r\n')
 }
@@ -237,7 +254,7 @@ export function assignHues(names, previous = {}) {
   return hues
 }
 
-export const formatDate =(iso) => iso.replaceAll('-', '.')
+export const formatDate = (iso) => iso.replaceAll('-', '.')
 export const formatPhone = (phone) => phone.replace(/^(\d{4})(\d{4})$/, '$1 $2')
 export const formatSalary = (salary) =>
   salary === null ? 'Оруулаагүй' : `${String(salary).replace(/\B(?=(\d{3})+$)/g, ',')} ₮`
@@ -295,12 +312,18 @@ export const IMPORT_LIMIT = 5000
 export function importCSV(text, existing) {
   const [header = [], ...rows] = parseCSV(text)
   if (rows.length > IMPORT_LIMIT) {
-    return { valid: [], invalid: [], error: `Нэг удаад ${IMPORT_LIMIT}-аас олон мөр оруулах боломжгүй. Файлаа хувааж оруулна уу.` }
+    return {
+      valid: [],
+      invalid: [],
+      error: `Нэг удаад ${IMPORT_LIMIT}-аас олон мөр оруулах боломжгүй. Файлаа хувааж оруулна уу.`,
+    }
   }
   const index = Object.fromEntries(header.map((label, i) => [normalize(label), i]))
   // Хэлтэс, цалин, төлөв заавал биш
   const optional = ['department', 'salary', 'status', 'endDate']
-  const missing = CSV_COLUMNS.filter(([label, key]) => !optional.includes(key) && !(normalize(label) in index))
+  const missing = CSV_COLUMNS.filter(
+    ([label, key]) => !optional.includes(key) && !(normalize(label) in index),
+  )
   if (missing.length) {
     return { valid: [], invalid: [], error: `Гарчиг дутуу: ${missing.map(([label]) => label).join(', ')}` }
   }

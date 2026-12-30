@@ -12,7 +12,9 @@ export default function HistoryDialog({ history, onClear, onClose }) {
   return (
     <Modal title="Өөрчлөлтийн түүх" onClose={onClose}>
       {history.length === 0 ? (
-        <p className="delete-text muted">Одоогоор өөрчлөлт алга. Ажилтан нэмэх, засах, устгахад энд бүртгэгдэнэ.</p>
+        <p className="delete-text muted">
+          Одоогоор өөрчлөлт алга. Ажилтан нэмэх, засах, устгахад энд бүртгэгдэнэ.
+        </p>
       ) : (
         <ol className="history">
           {history.map((h) => (

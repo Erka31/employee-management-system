@@ -35,8 +35,16 @@ const valid = {
 }
 
 test('cleanEmployee: хоосон зай, утасны зураас, имэйлийн том үсгийг цэвэрлэнэ', () => {
-  const form = { ...emptyEmployee, lastName: ' Дорж ', firstName: 'Өнөрмаа ', position: 'Нягтлан',
-    phone: '9900-0003', email: ' Unurmaa@Example.com ', hireDate: '2019-06-17', salary: '3200000' }
+  const form = {
+    ...emptyEmployee,
+    lastName: ' Дорж ',
+    firstName: 'Өнөрмаа ',
+    position: 'Нягтлан',
+    phone: '9900-0003',
+    email: ' Unurmaa@Example.com ',
+    hireDate: '2019-06-17',
+    salary: '3200000',
+  }
   const result = cleanEmployee(form, [])
   assert.equal(result.lastName, 'Дорж')
   assert.equal(result.phone, '99000003')
@@ -75,7 +83,10 @@ test('inputFilters: утас, цалинд зөвхөн тоо, нэрэнд з�
 })
 
 test('validateEmployee: нэрэнд зөвхөн үсэг, огноо ирээдүй эсвэл хэт хуучин биш', () => {
-  const errors = validateEmployee({ ...valid, firstName: '-', lastName: 'Бат  -', hireDate: '9999-01-01' }, [])
+  const errors = validateEmployee(
+    { ...valid, firstName: '-', lastName: 'Бат  -', hireDate: '9999-01-01' },
+    [],
+  )
   assert.deepEqual(Object.keys(errors).sort(), ['firstName', 'hireDate', 'lastName'])
   assert.ok(validateEmployee({ ...valid, hireDate: '1900-01-01' }, []).hireDate)
   assert.deepEqual(validateEmployee({ ...valid, hireDate: today() }, []), {})
@@ -111,13 +122,25 @@ const list = [
 ]
 
 test('filterEmployees: нэр, овгоор том жижиг үсэг ялгахгүй хайна', () => {
-  assert.deepEqual(filterEmployees(list, { query: 'НОМ', position: '' }).map((e) => e.id), ['1'])
-  assert.deepEqual(filterEmployees(list, { query: 'дорж анар', position: '' }).map((e) => e.id), ['3'])
+  assert.deepEqual(
+    filterEmployees(list, { query: 'НОМ', position: '' }).map((e) => e.id),
+    ['1'],
+  )
+  assert.deepEqual(
+    filterEmployees(list, { query: 'дорж анар', position: '' }).map((e) => e.id),
+    ['3'],
+  )
 })
 
 test('filterEmployees: тушаалаар шүүж, нэрээр эрэмбэлнэ', () => {
-  assert.deepEqual(filterEmployees(list, { query: '', position: 'Программист' }).map((e) => e.id), ['1', '2'])
-  assert.deepEqual(filterEmployees(list, { query: '', position: '' }).map((e) => e.id), ['3', '1', '2'])
+  assert.deepEqual(
+    filterEmployees(list, { query: '', position: 'Программист' }).map((e) => e.id),
+    ['1', '2'],
+  )
+  assert.deepEqual(
+    filterEmployees(list, { query: '', position: '' }).map((e) => e.id),
+    ['3', '1', '2'],
+  )
 })
 
 test('filterEmployees: баганаар өсөх, буурах эрэмбэлнэ', () => {
@@ -126,7 +149,8 @@ test('filterEmployees: баганаар өсөх, буурах эрэмбэлн�
     { ...valid, id: 'b', firstName: 'Бат', hireDate: '2024-01-01', salary: null },
     { ...valid, id: 'c', firstName: 'Ваня', hireDate: '2018-01-01', salary: 5000000 },
   ]
-  const ids = (key, dir) => filterEmployees(rows, { query: '', position: '', sort: { key, dir } }).map((e) => e.id)
+  const ids = (key, dir) =>
+    filterEmployees(rows, { query: '', position: '', sort: { key, dir } }).map((e) => e.id)
   assert.deepEqual(ids('salary', 'desc'), ['c', 'a', 'b'])
   assert.deepEqual(ids('salary', 'asc'), ['b', 'a', 'c'])
   assert.deepEqual(ids('hireDate', 'asc'), ['c', 'a', 'b'])
@@ -145,7 +169,13 @@ test('summarize: тоо, цалингийн сан, дундаж; цалингү
   assert.equal(s.payroll, 5000000)
   assert.equal(s.averageSalary, 2500000)
   assert.ok(Math.abs(s.averageYears - 7 / 3) < 0.01)
-  assert.deepEqual(summarize([]), { count: 0, current: 0, payroll: 0, averageSalary: null, averageYears: null })
+  assert.deepEqual(summarize([]), {
+    count: 0,
+    current: 0,
+    payroll: 0,
+    averageSalary: null,
+    averageYears: null,
+  })
 })
 
 test('filterEmployees: хэлтэс, цалингийн хязгаараар шүүнэ; цалингүйг хасна', () => {
@@ -154,7 +184,10 @@ test('filterEmployees: хэлтэс, цалингийн хязгаараар ш�
     { ...valid, id: 'b', department: 'Санхүү', salary: 3500000 },
     { ...valid, id: 'c', department: 'Технологи', salary: null },
   ]
-  const ids = (opts) => filterEmployees(rows, { query: '', position: '', ...opts }).map((e) => e.id).sort()
+  const ids = (opts) =>
+    filterEmployees(rows, { query: '', position: '', ...opts })
+      .map((e) => e.id)
+      .sort()
   assert.deepEqual(ids({ department: 'Технологи' }), ['a', 'c'])
   assert.deepEqual(ids({ minSalary: '2500000' }), ['b'])
   assert.deepEqual(ids({ maxSalary: '2000000' }), ['a'])
@@ -174,13 +207,25 @@ test('toCSV: BOM, гарчиг, таслал, хашилт, томьёоноос
   const csv = toCSV([{ ...valid, lastName: '=SUM(A1)', position: 'Ахлах, "senior"', salary: null }])
   assert.ok(csv.startsWith('\uFEFFОвог,Нэр,'))
   const [, row] = csv.slice(1).split('\r\n')
-  assert.equal(row, `'=SUM(A1),Номин,"Ахлах, ""senior""",Технологи,99000001,nomin@example.com,2023-03-13,,Идэвхтэй,`)
+  assert.equal(
+    row,
+    `'=SUM(A1),Номин,"Ахлах, ""senior""",Технологи,99000001,nomin@example.com,2023-03-13,,Идэвхтэй,`,
+  )
 })
 
 test('parseCSV: хашилт, таслал, мөр шилжилт, ";" тусгаарлагч', () => {
-  assert.deepEqual(parseCSV('\uFEFFa,b\r\n"x, ""y""",2\n\n'), [['a', 'b'], ['x, "y"', '2']])
-  assert.deepEqual(parseCSV('a;b\n1;2'), [['a', 'b'], ['1', '2']])
-  assert.deepEqual(parseCSV('a,b\n"мөр\nшилжсэн",2'), [['a', 'b'], ['мөр\nшилжсэн', '2']])
+  assert.deepEqual(parseCSV('\uFEFFa,b\r\n"x, ""y""",2\n\n'), [
+    ['a', 'b'],
+    ['x, "y"', '2'],
+  ])
+  assert.deepEqual(parseCSV('a;b\n1;2'), [
+    ['a', 'b'],
+    ['1', '2'],
+  ])
+  assert.deepEqual(parseCSV('a,b\n"мөр\nшилжсэн",2'), [
+    ['a', 'b'],
+    ['мөр\nшилжсэн', '2'],
+  ])
 })
 
 test('importCSV: экспортолсон файлыг буцааж уншина; алдаатай, давхардсан мөрийг шалтгаантай нь алгасна', () => {
@@ -195,12 +240,16 @@ test('importCSV: экспортолсон файлыг буцааж уншина
   assert.equal(ok.length, 1)
   assert.equal(ok[0].status, 'leave')
   assert.equal(ok[0].hireDate, '2023-03-13')
-  assert.deepEqual(invalid.map((r) => r.row), [3, 4])
+  assert.deepEqual(
+    invalid.map((r) => r.row),
+    [3, 4],
+  )
   assert.match(invalid[1].reason, /бүртгэлтэй/)
 })
 
 test('importCSV: "2023.03.13" огноо, "3,800,000" цалин, гарчиг дутуу', () => {
-  const csv = 'Овог,Нэр,Албан тушаал,Утас,Имэйл,Ажилд орсон,Цалин\nДорж,Анар,Дизайнер,9911-2233,anar@example.com,2023.03.13,"3,800,000"'
+  const csv =
+    'Овог,Нэр,Албан тушаал,Утас,Имэйл,Ажилд орсон,Цалин\nДорж,Анар,Дизайнер,9911-2233,anar@example.com,2023.03.13,"3,800,000"'
   const { valid: ok } = importCSV(csv, [])
   assert.equal(ok[0].hireDate, '2023-03-13')
   assert.equal(ok[0].salary, 3800000)
@@ -231,15 +280,28 @@ test('describeChanges: өөрчлөгдсөн талбарыг өмнөх → ш
 })
 
 test('filterEmployees: төлөвөөр шүүнэ; төлөвгүй хуучин мөр идэвхтэй', () => {
-  const rows = [{ ...valid, id: 'a' }, { ...valid, id: 'b', status: 'ended' }]
+  const rows = [
+    { ...valid, id: 'a' },
+    { ...valid, id: 'b', status: 'ended' },
+  ]
   const ids = (status) => filterEmployees(rows, { query: '', position: '', status }).map((e) => e.id)
   assert.deepEqual(ids('active'), ['a'])
   assert.deepEqual(ids('ended'), ['b'])
 })
 
 test('assignHues: 10 хүртэлх тушаалд өнгө давхцахгүй; нэрийн дараалал нөлөөлөхгүй', () => {
-  const names = ['Программист', 'Нягтлан бодогч', 'Дизайнер', 'Борлуулалтын менежер', 'Хүний нөөцийн менежер',
-    'Маркетингийн менежер', 'Жолооч', 'Нярав', 'Хуульч', 'Захирал']
+  const names = [
+    'Программист',
+    'Нягтлан бодогч',
+    'Дизайнер',
+    'Борлуулалтын менежер',
+    'Хүний нөөцийн менежер',
+    'Маркетингийн менежер',
+    'Жолооч',
+    'Нярав',
+    'Хуульч',
+    'Захирал',
+  ]
   const hues = assignHues(names)
   assert.equal(new Set(Object.values(hues)).size, 10)
   assert.deepEqual(assignHues([...names].reverse()), hues)
@@ -247,11 +309,15 @@ test('assignHues: 10 хүртэлх тушаалд өнгө давхцахгүй
 })
 
 test('importCSV: шинэ албан тушаал, хэлтсийг нэмж, жагсааж өгнө; байгаатай нь нэгтгэнэ', () => {
-  const csv = 'Овог,Нэр,Албан тушаал,Хэлтэс,Утас,Имэйл,Ажилд орсон\n' +
+  const csv =
+    'Овог,Нэр,Албан тушаал,Хэлтэс,Утас,Имэйл,Ажилд орсон\n' +
     'Болд,Анар,Маркетингийн менежер,Маркетинг,99887766,anar@example.com,2024.05.06\n' +
     'Дорж,Сүрэн,программист,технологи,88112233,suren@example.com,2020-01-01'
   const result = importCSV(csv, [{ ...valid, id: 'x' }])
-  assert.deepEqual(result.valid.map((e) => e.position), ['Маркетингийн менежер', 'Программист'])
+  assert.deepEqual(
+    result.valid.map((e) => e.position),
+    ['Маркетингийн менежер', 'Программист'],
+  )
   assert.deepEqual(result.newPositions, ['Маркетингийн менежер'])
   assert.deepEqual(result.newDepartments, ['Маркетинг'])
 })
@@ -291,7 +357,10 @@ test('validateEmployee: давхардсан утасны дугаарыг хо�
 })
 
 test('filterEmployees: утас, имэйлээр хайна', () => {
-  const rows = [{ ...valid, id: 'a' }, { ...valid, id: 'b', phone: '88112233', email: 'bold@example.com' }]
+  const rows = [
+    { ...valid, id: 'a' },
+    { ...valid, id: 'b', phone: '88112233', email: 'bold@example.com' },
+  ]
   const ids = (query) => filterEmployees(rows, { query, position: '' }).map((e) => e.id)
   assert.deepEqual(ids('8811'), ['b'])
   assert.deepEqual(ids('BOLD@'), ['b'])
@@ -330,9 +399,8 @@ globalThis.localStorage = {
   getItem: (k) => (store.has(k) ? store.get(k) : null),
   setItem: (k, v) => store.set(k, String(v)),
 }
-const { STORAGE_KEY, backupJSON, loadEmployees, parseBackup, sanitizeEmployees, saveEmployees } = await import(
-  '../src/lib/storage.js'
-)
+const { STORAGE_KEY, backupJSON, loadEmployees, parseBackup, sanitizeEmployees, saveEmployees } =
+  await import('../src/lib/storage.js')
 const { seedEmployees } = await import('../src/data/seed.js')
 
 beforeEach(() => store.clear())
@@ -353,9 +421,13 @@ test('loadEmployees: эвдэрсэн JSON бол жишээ өгөгдөл', ()
 })
 
 test('loadEmployees: дутуу мөрийг алгасаж, хоосон талбарыг нөхнө', () => {
-  const { department, salary, ...minimal } = { ...valid, id: 'b' }
+  const minimal = { ...valid, id: 'b' }
+  delete minimal.department
+  delete minimal.salary
   store.set(STORAGE_KEY, JSON.stringify([{ id: 'x', firstName: 'Дутуу' }, null, minimal]))
-  assert.deepEqual(loadEmployees(), [{ ...minimal, department: '', salary: null, status: 'active', endDate: '' }])
+  assert.deepEqual(loadEmployees(), [
+    { ...minimal, department: '', salary: null, status: 'active', endDate: '' },
+  ])
 })
 
 test('parseBackup: нөөц файлыг уншиж, эвдэрсэн мөрийг тоолно', () => {
@@ -371,11 +443,16 @@ test('parseBackup: нөөц файлыг уншиж, эвдэрсэн мөрий
 test('sanitizeEmployees: ижил id эсвэл имэйлтэй мөрийг хасна', () => {
   const a = { ...valid, id: 'a' }
   const result = sanitizeEmployees([a, { ...valid, id: 'a', email: 'x@example.com' }, { ...valid, id: 'c' }])
-  assert.deepEqual(result.map((e) => e.id), ['a'])
+  assert.deepEqual(
+    result.map((e) => e.id),
+    ['a'],
+  )
 })
 
 test('parseBackup: түүхийг хамт сэргээнэ; хуучин нөөцөд түүх байхгүй', () => {
-  const history = [{ id: '1', at: '2026-01-01T00:00:00Z', action: 'add', text: 'Номин нэмэгдлээ', details: [] }]
+  const history = [
+    { id: '1', at: '2026-01-01T00:00:00Z', action: 'add', text: 'Номин нэмэгдлээ', details: [] },
+  ]
   assert.deepEqual(parseBackup(backupJSON([{ ...valid, id: 'a' }], history)).history, history)
   assert.equal(parseBackup(JSON.stringify({ employees: [{ ...valid, id: 'a' }] })).history, null)
 })

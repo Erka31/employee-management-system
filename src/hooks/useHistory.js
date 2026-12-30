@@ -20,7 +20,13 @@ export function useHistory() {
   const log = (action, text, details = []) =>
     setHistory((list) =>
       [
-        { id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, at: new Date().toISOString(), action, text, details },
+        {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          at: new Date().toISOString(),
+          action,
+          text,
+          details,
+        },
         ...list,
       ].slice(0, 200),
     )

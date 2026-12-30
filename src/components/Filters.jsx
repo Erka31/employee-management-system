@@ -41,7 +41,11 @@ export default function Filters({ filters, departments, active, onSet, onClear }
       </div>
       <label className="control">
         <span>Төлөв</span>
-        <select aria-label="Төлөвөөр шүүх" value={filters.status} onChange={(event) => onSet('status', event.target.value)}>
+        <select
+          aria-label="Төлөвөөр шүүх"
+          value={filters.status}
+          onChange={(event) => onSet('status', event.target.value)}
+        >
           <option value="">Бүгд</option>
           {Object.entries(STATUSES).map(([key, label]) => (
             <option key={key} value={key}>

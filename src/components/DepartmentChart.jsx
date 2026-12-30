@@ -3,7 +3,11 @@ import { byDepartment, formatSalary } from '../lib/employee.js'
 
 const METRICS = {
   count: { label: 'Ажилтан', value: (d) => d.count, format: (d) => `${d.count} ажилтан` },
-  salary: { label: 'Дундаж цалин', value: (d) => d.averageSalary, format: (d) => formatSalary(d.averageSalary) },
+  salary: {
+    label: 'Дундаж цалин',
+    value: (d) => d.averageSalary,
+    format: (d) => formatSalary(d.averageSalary),
+  },
 }
 
 // Хэлтэс бүрийн хэвтээ багана. Нэг хэмжигдэхүүнийг товчоор сольж харуулна (хоёр тэнхлэг холихгүй).

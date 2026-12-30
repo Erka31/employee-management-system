@@ -20,15 +20,15 @@ export default function Pagination({ page, pageCount, total, pageSize, onPage })
               …
             </span>
           ) : (
-          <button
-            key={n}
-            type="button"
-            onClick={() => onPage(n)}
-            aria-current={n === page ? 'page' : undefined}
-            aria-label={`${n}-р хуудас`}
-          >
-            {n}
-          </button>
+            <button
+              key={n}
+              type="button"
+              onClick={() => onPage(n)}
+              aria-current={n === page ? 'page' : undefined}
+              aria-label={`${n}-р хуудас`}
+            >
+              {n}
+            </button>
           ),
         )}
         <button type="button" onClick={() => onPage(page + 1)} disabled={page === pageCount}>

@@ -22,6 +22,9 @@ export function usePositionHues(names) {
     // Устгагдсан тушаалын өнгийг ч хадгална: тэр тушаал буцаж ирвэл ижил өнгөтэй байна
     const merged = { ...stored, ...JSON.parse(key) }
     if (JSON.stringify(merged) === JSON.stringify(stored)) return
+    // Шинэ тушаал гарч ирэхэд л нэг удаа ажиллана: оноосон өнгийг state, localStorage хоёуланд
+    // нь бичиж, дараагийн шинэ тушаал нэмэгдэхэд энэ өнгө өөрчлөгдөхгүй байлгана.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setStored(merged)
     try {
       localStorage.setItem(HUES_KEY, JSON.stringify(merged))

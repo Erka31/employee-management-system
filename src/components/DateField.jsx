@@ -89,7 +89,8 @@ export default function DateField({ id, name, value, onChange, min, max, invalid
   useEffect(() => {
     if (!open) return
     const outside = (event) => {
-      if (!popoverRef.current?.contains(event.target) && !buttonRef.current?.contains(event.target)) close(false)
+      if (!popoverRef.current?.contains(event.target) && !buttonRef.current?.contains(event.target))
+        close(false)
     }
     const dismiss = (event) => {
       if (!popoverRef.current?.contains(event.target)) close(false)
@@ -191,7 +192,6 @@ export default function DateField({ id, name, value, onChange, min, max, invalid
             if (tabbing.current && !event.currentTarget.contains(event.relatedTarget)) setOpen(false)
             tabbing.current = false
           }}
-
         >
           <div className="calendar-head">
             <button
