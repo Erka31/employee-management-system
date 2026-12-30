@@ -379,3 +379,12 @@ test('parseBackup: түүхийг хамт сэргээнэ; хуучин нөө
   assert.deepEqual(parseBackup(backupJSON([{ ...valid, id: 'a' }], history)).history, history)
   assert.equal(parseBackup(JSON.stringify({ employees: [{ ...valid, id: 'a' }] })).history, null)
 })
+
+const { pageList } = await import('../src/lib/pages.js')
+
+test('pageList: хуудас олон бол завсрыг "…"-ээр', () => {
+  assert.deepEqual(pageList(1, 2), [1, 2])
+  assert.deepEqual(pageList(1, 20), [1, 2, '…', 20])
+  assert.deepEqual(pageList(10, 20), [1, '…', 9, 10, 11, '…', 20])
+  assert.deepEqual(pageList(3, 5), [1, 2, 3, 4, 5])
+})

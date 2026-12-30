@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { formatDate, isRealDate, today, typeDate } from '../lib/employee.js'
 
 const WEEKDAYS = ['Да', 'Мя', 'Лх', 'Пү', 'Ба', 'Бя', 'Ня']
@@ -31,6 +31,26 @@ export default function DateField({ id, name, value, onChange, min, max, invalid
   const buttonRef = useRef(null)
   const popoverRef = useRef(null)
   const moveFocus = useRef(false)
+  // Цэг автоматаар нэмэгдэхэд курсор төгсгөл рүү үсрэхгүйн тулд хэддэх цифрийн ард байсныг санана
+  const caretDigits = useRef(null)
+  const tabbing = useRef(false)
+
+  useLayoutEffect(() => {
+    if (caretDigits.current === null) return
+    const input = inputRef.current
+    let pos = 0
+    for (let digits = 0; pos < input.value.length && digits < caretDigits.current; pos++) {
+      if (/\d/.test(input.value[pos])) digits++
+    }
+    input.setSelectionRange(pos, pos)
+    caretDigits.current = null
+  })
+
+  function handleInput(event) {
+    const { value: raw, selectionStart } = event.target
+    caretDigits.current = raw.slice(0, selectionStart).replace(/\D/g, '').length
+    onChange(typeDate(raw))
+  }
 
   const clamp = (iso) => (iso < min ? min : iso > max ? max : iso)
   const selected = isRealDate(value) ? value : ''
@@ -90,6 +110,12 @@ export default function DateField({ id, name, value, onChange, min, max, invalid
   }
 
   function onKeyDown(event) {
+    // Tab дарж календараас гарвал хаана (onBlur-д шалгана). Зөвхөн Tab-аар: Safari дарсан
+    // товч руу фокус шилжүүлдэггүй тул хулганаар өдөр сонгоход blur-ээр хаавал сонголт алдагдана.
+    if (event.key === 'Tab') {
+      tabbing.current = true
+      return
+    }
     if (event.key === 'Escape') {
       // <dialog> бүхэлдээ хаагдахаас сэргийлнэ
       event.preventDefault()
@@ -129,7 +155,7 @@ export default function DateField({ id, name, value, onChange, min, max, invalid
         placeholder="2023.03.13"
         maxLength={10}
         value={isRealDate(value) ? formatDate(value) : value}
-        onChange={(event) => onChange(typeDate(event.target.value))}
+        onChange={handleInput}
         aria-invalid={invalid}
         aria-describedby={describedBy}
       />
@@ -161,6 +187,11 @@ export default function DateField({ id, name, value, onChange, min, max, invalid
           aria-label="Огноо сонгох"
           style={position}
           onKeyDown={onKeyDown}
+          onBlur={(event) => {
+            if (tabbing.current && !event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+            tabbing.current = false
+          }}
+
         >
           <div className="calendar-head">
             <button

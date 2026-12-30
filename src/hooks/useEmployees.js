@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import { STORAGE_KEY, loadEmployees, saveEmployees } from '../lib/storage.js'
 
-const createId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+export const conflicts = (employee, list) =>
+  list.some((e) => e.id === employee.id || e.email === employee.email || e.phone === employee.phone)
+
+export const createId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 
 // CRUD үйлдлүүд. Жагсаалт өөрчлөгдөх бүрт localStorage-д хадгална.
 export function useEmployees() {
@@ -25,7 +28,7 @@ export function useEmployees() {
 
   // CSV-ээс оруулахад
   const addEmployees = (items) =>
-    setEmployees((list) => [...list, ...items.map((data) => ({ ...data, id: createId() }))])
+    setEmployees((list) => [...list, ...items.map((data) => ({ ...data, id: data.id ?? createId() }))])
 
   // Нөөцөөс сэргээхэд бүх жагсаалтыг солино
   const replaceEmployees = (items) => setEmployees(items)
@@ -35,8 +38,10 @@ export function useEmployees() {
 
   const deleteEmployees = (ids) => setEmployees((list) => list.filter((e) => !ids.includes(e.id)))
 
-  // Устгасныг буцаахад хуучин id-тай нь сэргээнэ
-  const restoreEmployees = (removed) => setEmployees((list) => [...list, ...removed])
+  // Устгасныг буцаахад хуучин id-тай нь сэргээнэ. Энэ хооронд ижил id, имэйл, утастай
+  // ажилтан нэмэгдсэн бол давхардуулахгүй алгасна.
+  const restoreEmployees = (removed) =>
+    setEmployees((list) => [...list, ...removed.filter((r) => !conflicts(r, list))])
 
   return {
     employees,

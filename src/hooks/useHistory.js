@@ -27,5 +27,8 @@ export function useHistory() {
 
   const clear = () => setHistory([])
 
-  return { history, log, clear }
+  // Нөөцөөс сэргээх, түүнийгээ буцаахад
+  const replace = (list) => setHistory(list)
+
+  return { history, log, clear, replace }
 }

@@ -1,3 +1,5 @@
+import { pageList } from '../lib/pages.js'
+
 // Хуудаслалт. Нэг хуудастай бол юу ч харуулахгүй.
 export default function Pagination({ page, pageCount, total, pageSize, onPage }) {
   if (pageCount < 2) return null
@@ -12,7 +14,12 @@ export default function Pagination({ page, pageCount, total, pageSize, onPage })
         <button type="button" onClick={() => onPage(page - 1)} disabled={page === 1}>
           Өмнөх
         </button>
-        {Array.from({ length: pageCount }, (_, i) => i + 1).map((n) => (
+        {pageList(page, pageCount).map((n, i) =>
+          n === '…' ? (
+            <span key={`gap-${i}`} className="gap" aria-hidden="true">
+              …
+            </span>
+          ) : (
           <button
             key={n}
             type="button"
@@ -22,7 +29,8 @@ export default function Pagination({ page, pageCount, total, pageSize, onPage })
           >
             {n}
           </button>
-        ))}
+          ),
+        )}
         <button type="button" onClick={() => onPage(page + 1)} disabled={page === pageCount}>
           Дараах
         </button>
