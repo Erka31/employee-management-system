@@ -606,6 +606,8 @@ tbody tr.ended td:not(.select):not(.row-actions) { opacity: 0.55; }
 .history p { font-weight: 550; }
 .history ul { margin: 4px 0 0; padding-left: 18px; font-size: 0.875rem; color: var(--muted); list-style: disc; }
 .history time { display: block; margin-top: 4px; font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.import-new { display: grid; gap: 4px; margin-top: 14px; padding: 12px 14px; font-size: 0.9375rem; background: var(--accent-soft); border-radius: 10px; }
+.import-new .muted { font-size: 0.8125rem; color: var(--muted); }
 .import-skipped { margin-top: 14px; padding: 12px 14px; font-size: 0.9375rem; background: var(--red-soft); border-radius: 10px; }
 .import-skipped ul { max-height: 180px; margin: 6px 0 0; padding-left: 18px; overflow-y: auto; list-style: disc; color: var(--red-text); }
 

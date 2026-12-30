@@ -178,13 +178,30 @@ export function countPositions(employees) {
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'mn'))
 }
 
-const HUES = [222, 158, 14, 268, 38, 190, 330]
+// Өнгөний хүрээн дээр хоорондоо 26°-аас дээш зайтай 10 өнгө (ойрхон өнгө ялгагдахгүй болохоос сэргийлнэ)
+const HUES = [222, 150, 14, 262, 40, 190, 335, 100, 300, 70]
 
-// Тушаал бүрт тогтмол өнгө. shortcut: 7-оос олон тушаал бол өнгө давхцана, тэр үед HUES-ийг өргөтгөнө
-export function positionHue(name) {
+const hashHue = (name) => {
   let hash = 0
   for (const char of name) hash = (hash * 43 + char.codePointAt(0)) >>> 0
-  return HUES[hash % HUES.length]
+  return hash
+}
+
+// Тушаал бүрт өнгө оноож { нэр: hue } буцаана. Нэрээс тооцсон өнгө нь өөр тушаалд
+// оноогдсон бол дараагийн чөлөөтэйг авна, тиймээс 10 хүртэлх тушаалд өнгө давхцахгүй.
+// shortcut: 10-аас олон тушаал бол өнгө давтагдана; шошгон дээр нэр нь бичигдэх тул ялгагдана
+export function assignHues(names) {
+  const sorted = [...new Set(names)].sort((a, b) => a.localeCompare(b, 'mn'))
+  const used = new Set()
+  const hues = {}
+  for (const name of sorted) {
+    let i = hashHue(name) % HUES.length
+    for (let tries = 0; tries < HUES.length && used.has(HUES[i]); tries++) i = (i + 1) % HUES.length
+    hues[name] = HUES[i]
+    used.add(HUES[i])
+    if (used.size === HUES.length) used.clear()
+  }
+  return hues
 }
 
 export const formatDate =(iso) => iso.replaceAll('-', '.')
@@ -272,7 +289,15 @@ export function importCSV(text, existing) {
     if (first) invalid.push({ row: i + 2, name: `${form.lastName} ${form.firstName}`.trim(), reason: first })
     else valid.push(employee)
   })
-  return { valid, invalid, error: null }
+  // Одоо байхгүй тушаал, хэлтсийг баталгаажуулах цонхонд харуулна
+  const newOf = (key, known) => [...new Set(valid.map((e) => e[key]).filter((v) => v && !known.includes(v)))]
+  return {
+    valid,
+    invalid,
+    newPositions: newOf('position', positions),
+    newDepartments: newOf('department', departments),
+    error: null,
+  }
 }
 
 // Хэлтэс бүрийн тоо, дундаж цалин. Хэлтэсгүйг "Хэлтэсгүй" гэж бүлэглэнэ.

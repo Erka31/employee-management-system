@@ -1,4 +1,4 @@
-import { SORTS, STATUSES, formatDate, formatPhone, formatSalary, positionHue } from '../lib/employee.js'
+import { SORTS, STATUSES, formatDate, formatPhone, formatSalary } from '../lib/employee.js'
 
 const Icon = ({ d }) => (
   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -11,6 +11,7 @@ const TRASH = 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'
 // employees: шүүсэн бүх мөр. pageIds-д ороогүй мөр дэлгэцэнд нуугдаж, зөвхөн хэвлэхэд гарна.
 export default function EmployeeTable({
   employees,
+  hues,
   pageIds,
   checked,
   onCheck,
@@ -68,7 +69,7 @@ export default function EmployeeTable({
       <tbody>
         {employees.map((e) => {
           const name = `${e.lastName} ${e.firstName}`
-          const hue = { '--hue': positionHue(e.position) }
+          const hue = { '--hue': hues[e.position] }
           const isChecked = checked.has(e.id)
           const status = e.status ?? 'active'
           const className = [isChecked && 'checked', !pageIds.includes(e.id) && 'off-page', status === 'ended' && 'ended']

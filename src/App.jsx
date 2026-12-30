@@ -14,6 +14,7 @@ import { useHistory } from './hooks/useHistory.js'
 import {
   SORTS,
   STATUSES,
+  assignHues,
   countPositions,
   describeChanges,
   filterEmployees,
@@ -73,6 +74,7 @@ export default function App() {
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'light')
 
   const positions = countPositions(employees)
+  const hues = assignHues(positions.map((p) => p.name))
   const departments = [...new Set(employees.map((e) => e.department).filter(Boolean))].sort((a, b) =>
     a.localeCompare(b, 'mn'),
   )
@@ -287,6 +289,7 @@ export default function App() {
         </div>
         <PositionFilter
           positions={positions}
+          hues={hues}
           total={employees.length}
           selected={position}
           onSelect={setSelected}
@@ -447,6 +450,7 @@ export default function App() {
           <>
             <EmployeeTable
               employees={visible}
+              hues={hues}
               pageIds={pageIds}
               checked={checked}
               onCheck={toggleChecked}
@@ -489,6 +493,7 @@ export default function App() {
       {viewing && !form && !deleting && (
         <EmployeeDetail
           employee={viewing}
+          hues={hues}
           onEdit={() => {
             setForm({ employee: viewing })
             setViewingId(null)

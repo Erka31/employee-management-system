@@ -1,7 +1,5 @@
-import { positionHue } from '../lib/employee.js'
-
 // Албан тушаалын шүүлт. Зураасны урт нь нийт ажилтанд эзлэх хувь.
-export default function PositionFilter({ positions, total, selected, onSelect }) {
+export default function PositionFilter({ positions, hues, total, selected, onSelect }) {
   const items = [{ name: '', label: 'Бүх ажилтан', count: total }, ...positions]
 
   return (
@@ -9,7 +7,7 @@ export default function PositionFilter({ positions, total, selected, onSelect })
       <h2>Албан тушаал</h2>
       <ul>
         {items.map(({ name, label, count }) => (
-          <li key={name} style={name ? { '--hue': positionHue(name) } : undefined}>
+          <li key={name} style={name ? { '--hue': hues[name] } : undefined}>
             <button type="button" aria-pressed={selected === name} onClick={() => onSelect(name)}>
               <span>{label ?? name}</span>
               <span className="count">{count}</span>

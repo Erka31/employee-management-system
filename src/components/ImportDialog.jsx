@@ -35,6 +35,21 @@ export default function ImportDialog({ pending, onConfirm, onClose }) {
           </>
         )}
       </p>
+      {!backup && (pending.newPositions.length > 0 || pending.newDepartments.length > 0) && (
+        <div className="import-new">
+          {pending.newPositions.length > 0 && (
+            <p>
+              Шинэ албан тушаал: <strong>{pending.newPositions.join(', ')}</strong>
+            </p>
+          )}
+          {pending.newDepartments.length > 0 && (
+            <p>
+              Шинэ хэлтэс: <strong>{pending.newDepartments.join(', ')}</strong>
+            </p>
+          )}
+          <p className="muted">Бичлэгийн алдаатай нэр байвал болиод файлаа засна уу.</p>
+        </div>
+      )}
       {skipped > 0 && (
         <div className="import-skipped">
           <p>

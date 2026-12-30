@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { beforeEach, test } from 'node:test'
 import {
+  assignHues,
   byDepartment,
   cleanEmployee,
   countPositions,
@@ -232,6 +233,25 @@ test('filterEmployees: төлөвөөр шүүнэ; төлөвгүй хуучи�
   const ids = (status) => filterEmployees(rows, { query: '', position: '', status }).map((e) => e.id)
   assert.deepEqual(ids('active'), ['a'])
   assert.deepEqual(ids('ended'), ['b'])
+})
+
+test('assignHues: 10 хүртэлх тушаалд өнгө давхцахгүй; нэрийн дараалал нөлөөлөхгүй', () => {
+  const names = ['Программист', 'Нягтлан бодогч', 'Дизайнер', 'Борлуулалтын менежер', 'Хүний нөөцийн менежер',
+    'Маркетингийн менежер', 'Жолооч', 'Нярав', 'Хуульч', 'Захирал']
+  const hues = assignHues(names)
+  assert.equal(new Set(Object.values(hues)).size, 10)
+  assert.deepEqual(assignHues([...names].reverse()), hues)
+  assert.equal(Object.keys(assignHues([...names, 'Ахлах', 'Туслах'])).length, 12)
+})
+
+test('importCSV: шинэ албан тушаал, хэлтсийг нэмж, жагсааж өгнө; байгаатай нь нэгтгэнэ', () => {
+  const csv = 'Овог,Нэр,Албан тушаал,Хэлтэс,Утас,Имэйл,Ажилд орсон\n' +
+    'Болд,Анар,Маркетингийн менежер,Маркетинг,99887766,anar@example.com,2024.05.06\n' +
+    'Дорж,Сүрэн,программист,технологи,88112233,suren@example.com,2020-01-01'
+  const result = importCSV(csv, [{ ...valid, id: 'x' }])
+  assert.deepEqual(result.valid.map((e) => e.position), ['Маркетингийн менежер', 'Программист'])
+  assert.deepEqual(result.newPositions, ['Маркетингийн менежер'])
+  assert.deepEqual(result.newDepartments, ['Маркетинг'])
 })
 
 test('countPositions: олон ажилтантай тушаал эхэнд', () => {
