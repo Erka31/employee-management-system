@@ -16,7 +16,7 @@ export default [
     },
   },
   {
-    files: ['test/**', '*.config.js'],
+    files: ['test/**', 'e2e/**', '*.config.js'],
     languageOptions: { globals: { ...globals.node } },
   },
 ]
