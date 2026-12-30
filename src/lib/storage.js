@@ -12,12 +12,20 @@ const isEmployee = (e) =>
   REQUIRED.every((key) => typeof e[key] === 'string' && e[key] !== '') &&
   (e.salary == null || typeof e.salary === 'number')
 
-// Гараар засагдсан, эвдэрсэн эсвэл гаднаас оруулсан мөрийг алгасаж, дутуу талбарыг нөхнө
+// Гараар засагдсан, эвдэрсэн эсвэл гаднаас оруулсан мөрийг алгасаж, дутуу талбарыг нөхнө.
+// Ижил id эсвэл имэйлтэй мөрийн эхнийхийг л үлдээнэ: эс бөгөөс нэгийг устгахад хоёулаа устана.
 export function sanitizeEmployees(data) {
   if (!Array.isArray(data)) return null
-  return data
-    .filter(isEmployee)
-    .map((e) => ({ department: '', salary: null, ...e, status: e.status in STATUSES ? e.status : 'active' }))
+  const ids = new Set()
+  const emails = new Set()
+  return data.filter(isEmployee).flatMap((e) => {
+    if (ids.has(e.id) || emails.has(e.email)) return []
+    ids.add(e.id)
+    emails.add(e.email)
+    const status = e.status in STATUSES ? e.status : 'active'
+    const endDate = status === 'ended' && typeof e.endDate === 'string' ? e.endDate : ''
+    return [{ department: '', salary: null, ...e, status, endDate }]
+  })
 }
 
 // localStorage-оос жагсаалтыг уншина. Анх удаа нээж байвал жишээ өгөгдөл буцаана.
@@ -52,11 +60,13 @@ export function parseBackup(text) {
   const list = Array.isArray(data) ? data : data?.employees
   const employees = sanitizeEmployees(list)
   if (!employees) return { error: 'Файлд ажилтны жагсаалт олдсонгүй.' }
-  return { employees, skipped: list.length - employees.length }
+  // Хуучин (1-р хувилбарын) нөөцөд түүх байхгүй
+  const history = Array.isArray(data?.history) ? data.history.filter((h) => h && typeof h.text === 'string') : null
+  return { employees, history, skipped: list.length - employees.length }
 }
 
-export const backupJSON = (employees) =>
-  JSON.stringify({ app: 'ems', version: 1, exportedAt: new Date().toISOString(), employees }, null, 2)
+export const backupJSON = (employees, history = []) =>
+  JSON.stringify({ app: 'ems', version: 2, exportedAt: new Date().toISOString(), employees, history }, null, 2)
 
 export function loadHistory() {
   try {

@@ -13,7 +13,9 @@ import {
 
 export default function EmployeeForm({ employee, employees, positions, onSave, onClose }) {
   const [form, setForm] = useState(
-    employee ? { ...employee, salary: employee.salary ?? '', status: employee.status ?? 'active' } : emptyEmployee,
+    employee
+      ? { ...employee, salary: employee.salary ?? '', status: employee.status ?? 'active', endDate: employee.endDate ?? '' }
+      : emptyEmployee,
   )
   const [errors, setErrors] = useState({})
 
@@ -98,6 +100,22 @@ export default function EmployeeForm({ employee, employees, positions, onSave, o
               ))}
             </select>,
           )}
+          {form.status === 'ended' &&
+            field(
+              'endDate',
+              'Ажлаас гарсан огноо',
+              {},
+              <DateField
+                id="endDate"
+                name="endDate"
+                value={form.endDate}
+                onChange={(value) => change('endDate', value)}
+                min={MIN_HIRE_DATE}
+                max={today()}
+                invalid={Boolean(errors.endDate)}
+                describedBy={errors.endDate ? 'endDate-error' : undefined}
+              />,
+            )}
         </div>
         <datalist id="positions">
           {positions.map((p) => (

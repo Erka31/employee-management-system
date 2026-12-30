@@ -1,5 +1,5 @@
 import Modal from './Modal.jsx'
-import { STATUSES, formatDate, formatPhone, formatSalary, formatTenure } from '../lib/employee.js'
+import { STATUSES, formatDate, formatPhone, formatSalary, formatTenure, localDate } from '../lib/employee.js'
 
 export default function EmployeeDetail({ employee: e, hues, onEdit, onDelete, onClose }) {
   const hue = { '--hue': hues[e.position] }
@@ -36,7 +36,7 @@ export default function EmployeeDetail({ employee: e, hues, onEdit, onDelete, on
         </div>
         <div>
           <dt>Ажилласан хугацаа</dt>
-          <dd>{formatTenure(e.hireDate)}</dd>
+          <dd>{formatTenure(e.hireDate, e.endDate ? localDate(e.endDate) : new Date())}</dd>
         </div>
         <div>
           <dt>Цалин</dt>
@@ -46,6 +46,7 @@ export default function EmployeeDetail({ employee: e, hues, onEdit, onDelete, on
           <dt>Төлөв</dt>
           <dd>
             <span className={`status status-${e.status ?? 'active'}`}>{STATUSES[e.status ?? 'active']}</span>
+            {e.endDate && <small>{formatDate(e.endDate)}-нд гарсан</small>}
           </dd>
         </div>
       </dl>

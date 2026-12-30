@@ -310,6 +310,7 @@ input[aria-invalid='true'] { border-color: var(--red); }
 .stats div { padding: 16px 20px; }
 .stats div + div { border-left: 1px solid var(--line); }
 .stats dt { font-size: 0.8125rem; color: var(--muted); }
+.stats .stats-note { margin-top: 2px; font-size: 0.75rem; font-weight: 400; letter-spacing: 0; color: var(--muted); }
 .stats dd { margin-top: 4px; font-size: 1.5rem; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 
 /* Олноор сонгох */

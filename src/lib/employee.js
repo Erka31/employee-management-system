@@ -8,6 +8,7 @@ export const emptyEmployee = {
   hireDate: '',
   salary: '',
   status: 'active',
+  endDate: '',
 }
 
 // Оруулах үед шүүх дүрэм: тохирохгүй тэмдэгтийг бичихэд нь хаяна
@@ -57,6 +58,8 @@ export function cleanEmployee(form, positions, departments = []) {
     hireDate: form.hireDate,
     salary: form.salary === '' ? null : Number(form.salary),
     status: form.status in STATUSES ? form.status : 'active',
+    // Гарсан огноо зөвхөн "Ажлаас гарсан" төлөвт утгатай
+    endDate: form.status === 'ended' ? (form.endDate ?? '') : '',
   }
 }
 
@@ -69,6 +72,7 @@ export function validateEmployee(employee, others) {
   else if (!NAME.test(employee.firstName)) errors.firstName = 'Нэрэнд зөвхөн үсэг бичнэ үү'
   if (!employee.position) errors.position = 'Албан тушаал оруулна уу'
   if (!/^\d{8}$/.test(employee.phone)) errors.phone = 'Утасны дугаар 8 оронтой байна'
+  else if (others.some((o) => o.phone === employee.phone)) errors.phone = 'Энэ утасны дугаартай ажилтан бүртгэлтэй байна'
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(employee.email)) {
     errors.email = 'Имэйлээ name@company.mn хэлбэрээр оруулна уу'
   } else if (others.some((o) => o.email === employee.email)) {
@@ -78,6 +82,14 @@ export function validateEmployee(employee, others) {
   else if (!isRealDate(employee.hireDate)) errors.hireDate = 'Огноог 2023.03.13 хэлбэрээр бүтэн оруулна уу'
   else if (employee.hireDate > today()) errors.hireDate = 'Ирээдүйн огноо сонгож болохгүй'
   else if (employee.hireDate < MIN_HIRE_DATE) errors.hireDate = '1950 оноос хойшхи огноо сонгоно уу'
+  if (employee.status === 'ended') {
+    if (!employee.endDate) errors.endDate = 'Ажлаас гарсан огноог сонгоно уу'
+    else if (!isRealDate(employee.endDate)) errors.endDate = 'Огноог 2023.03.13 хэлбэрээр бүтэн оруулна уу'
+    else if (employee.endDate > today()) errors.endDate = 'Ирээдүйн огноо сонгож болохгүй'
+    else if (isRealDate(employee.hireDate) && employee.endDate < employee.hireDate) {
+      errors.endDate = 'Ажилд орсон огнооноос өмнө байж болохгүй'
+    }
+  }
   return errors
 }
 
@@ -109,13 +121,21 @@ export function filterEmployees(
     // Цалингаар шүүж байхад цалин оруулаагүй ажилтан харагдахгүй
     .filter((e) => !bySalary || (e.salary != null && e.salary >= min && e.salary <= max))
     .filter((e) => {
-      const name = normalize(`${e.lastName} ${e.firstName}`)
-      return words.every((word) => name.includes(word))
+      // Нэр, овог, утас, имэйлээр хайна
+      const text = normalize(`${e.lastName} ${e.firstName} ${e.phone} ${e.email}`)
+      return words.every((word) => text.includes(word))
     })
     .sort((a, b) => sign * SORTS[sort.key].compare(a, b) || byName(a, b))
 }
 
 // "2 жил 3 сар" хэлбэрээр ажилласан хугацаа
+// '2023-03-13' → орон нутгийн цагаар тэр өдрийн 00:00
+export const localDate = (iso) => {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+
+// Ажлаас гарсан бол гарсан өдөр хүртэл тоолно
 export function formatTenure(hireDate, now = new Date()) {
   const [y, m, d] = hireDate.split('-').map(Number)
   let months = (now.getFullYear() - y) * 12 + (now.getMonth() + 1 - m)
@@ -136,6 +156,7 @@ const CSV_COLUMNS = [
   ['Ажилд орсон', 'hireDate'],
   ['Цалин', 'salary'],
   ['Төлөв', 'status'],
+  ['Гарсан огноо', 'endDate'],
 ]
 
 const csvCell = (value) => {
@@ -157,15 +178,18 @@ export function toCSV(employees) {
 const YEAR_MS = 365.25 * 24 * 60 * 60 * 1000
 
 // Жагсаалтын нийлбэр үзүүлэлт. Цалингүй ажилтныг цалингийн дунджид оруулахгүй.
+// Ажлаас гарсан ажилтан цалингийн сан, дундаж цалин, дундаж ажилласан жилд орохгүй
 export function summarize(employees, now = Date.now()) {
-  const salaries = employees.map((e) => e.salary).filter((s) => typeof s === 'number')
+  const current = employees.filter((e) => e.status !== 'ended')
+  const salaries = current.map((e) => e.salary).filter((s) => typeof s === 'number')
   const payroll = salaries.reduce((sum, s) => sum + s, 0)
-  const years = employees.reduce((sum, e) => sum + (now - Date.parse(e.hireDate)) / YEAR_MS, 0)
+  const years = current.reduce((sum, e) => sum + (now - Date.parse(e.hireDate)) / YEAR_MS, 0)
   return {
     count: employees.length,
+    current: current.length,
     payroll,
     averageSalary: salaries.length ? Math.round(payroll / salaries.length) : null,
-    averageYears: employees.length ? years / employees.length : null,
+    averageYears: current.length ? years / current.length : null,
   }
 }
 
@@ -190,10 +214,19 @@ const hashHue = (name) => {
 // Тушаал бүрт өнгө оноож { нэр: hue } буцаана. Нэрээс тооцсон өнгө нь өөр тушаалд
 // оноогдсон бол дараагийн чөлөөтэйг авна, тиймээс 10 хүртэлх тушаалд өнгө давхцахгүй.
 // shortcut: 10-аас олон тушаал бол өнгө давтагдана; шошгон дээр нэр нь бичигдэх тул ялгагдана
-export function assignHues(names) {
-  const sorted = [...new Set(names)].sort((a, b) => a.localeCompare(b, 'mn'))
-  const used = new Set()
+// previous: өмнө оноосон өнгө. Байгаа тушаалын өнгийг хэзээ ч солихгүй, зөвхөн шинэд чөлөөтэйг онооно.
+export function assignHues(names, previous = {}) {
+  const unique = [...new Set(names)]
   const hues = {}
+  const used = new Set()
+  for (const name of unique) {
+    if (name in previous) {
+      hues[name] = previous[name]
+      used.add(previous[name])
+    }
+  }
+  const sorted = unique.filter((n) => !(n in hues)).sort((a, b) => a.localeCompare(b, 'mn'))
+  if (used.size >= HUES.length) used.clear()
   for (const name of sorted) {
     let i = hashHue(name) % HUES.length
     for (let tries = 0; tries < HUES.length && used.has(HUES[i]); tries++) i = (i + 1) % HUES.length
@@ -257,11 +290,16 @@ const statusFromLabel = (label) =>
   Object.keys(STATUSES).find((key) => normalize(STATUSES[key]) === normalize(label ?? '')) ?? 'active'
 
 // CSV-ийн мөр бүрийг шалгаж, зөвийг нь нэмэхэд бэлэн болгоно. Буруу мөрийг дугаар, шалтгаантай нь буцаана.
+export const IMPORT_LIMIT = 5000
+
 export function importCSV(text, existing) {
   const [header = [], ...rows] = parseCSV(text)
+  if (rows.length > IMPORT_LIMIT) {
+    return { valid: [], invalid: [], error: `Нэг удаад ${IMPORT_LIMIT}-аас олон мөр оруулах боломжгүй. Файлаа хувааж оруулна уу.` }
+  }
   const index = Object.fromEntries(header.map((label, i) => [normalize(label), i]))
   // Хэлтэс, цалин, төлөв заавал биш
-  const optional = ['department', 'salary', 'status']
+  const optional = ['department', 'salary', 'status', 'endDate']
   const missing = CSV_COLUMNS.filter(([label, key]) => !optional.includes(key) && !(normalize(label) in index))
   if (missing.length) {
     return { valid: [], invalid: [], error: `Гарчиг дутуу: ${missing.map(([label]) => label).join(', ')}` }
@@ -282,8 +320,10 @@ export function importCSV(text, existing) {
       email: get('Имэйл'),
       hireDate: typeDate(get('Ажилд орсон')),
       salary: inputFilters.salary(get('Цалин')),
+      status: statusFromLabel(get('Төлөв')),
+      endDate: typeDate(get('Гарсан огноо')),
     }
-    const employee = { ...cleanEmployee(form, positions, departments), status: statusFromLabel(get('Төлөв')) }
+    const employee = cleanEmployee(form, positions, departments)
     const errors = validateEmployee(employee, [...existing, ...valid])
     const first = Object.values(errors)[0]
     if (first) invalid.push({ row: i + 2, name: `${form.lastName} ${form.firstName}`.trim(), reason: first })
@@ -307,7 +347,7 @@ export function byDepartment(employees) {
     const name = e.department || 'Хэлтэсгүй'
     const group = groups.get(name) ?? { name, count: 0, salaries: [] }
     group.count += 1
-    if (typeof e.salary === 'number') group.salaries.push(e.salary)
+    if (typeof e.salary === 'number' && e.status !== 'ended') group.salaries.push(e.salary)
     groups.set(name, group)
   }
   return [...groups.values()].map(({ name, count, salaries }) => ({
@@ -327,11 +367,12 @@ const FIELD_LABELS = {
   hireDate: 'ажилд орсон огноо',
   salary: 'цалин',
   status: 'төлөв',
+  endDate: 'ажлаас гарсан огноо',
 }
 const showValue = (key, value) => {
   if (value == null || value === '') return '—'
   if (key === 'salary') return formatSalary(value)
-  if (key === 'hireDate') return formatDate(value)
+  if (key === 'hireDate' || key === 'endDate') return formatDate(value)
   if (key === 'status') return STATUSES[value] ?? value
   return String(value)
 }
